@@ -19,24 +19,75 @@
  */
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "semantic.h"
 #include "symbol_table/symbol_table.h"
+#include "common/common.h"
 
 static SymTab symtab;      /* the one table used during this analysis */
-static int errors;         /* semantic error counter                  */
 
-/* Print "Semantic error at line N: <formatted message>". */
+/* ------------------------------------------------------------------ */
+/* Recorded symbol table (for --json)                                  */
+/* ------------------------------------------------------------------ */
+
+static SemSymbol *sym_list = NULL;
+static int sym_count = 0;
+static int sym_cap = 0;
+
+/* Remember one successfully inserted declaration, in insertion order. */
+static void record_symbol(const char *name, Type type, int scope, int line)
+{
+    if (sym_count == sym_cap) {
+        sym_cap = sym_cap ? sym_cap * 2 : 32;
+        sym_list = (SemSymbol *)realloc(sym_list,
+                                        sizeof(SemSymbol) * sym_cap);
+        if (!sym_list) {
+            fprintf(stderr, "fatal: out of memory\n");
+            exit(1);
+        }
+    }
+    sym_list[sym_count].name = xstrdup(name);
+    sym_list[sym_count].type = type;
+    sym_list[sym_count].scope = scope;
+    sym_list[sym_count].line = line;
+    sym_count++;
+}
+
+int sem_symbol_count(void)
+{
+    return sym_count;
+}
+
+const SemSymbol *sem_symbol_at(int idx)
+{
+    return (idx >= 0 && idx < sym_count) ? &sym_list[idx] : NULL;
+}
+
+void sem_symbols_clear(void)
+{
+    int i;
+    for (i = 0; i < sym_count; i++)
+        free(sym_list[i].name);
+    free(sym_list);
+    sym_list = NULL;
+    sym_count = sym_cap = 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Error reporting                                                     */
+/* ------------------------------------------------------------------ */
+
+/* Print/record "Semantic error at line N: <formatted message>". */
 static void sem_error(int line, const char *fmt, ...)
 {
+    char buf[512];
     va_list ap;
-    printf("Semantic error at line %d: ", line);
     va_start(ap, fmt);
-    vprintf(fmt, ap);
+    vsnprintf(buf, sizeof buf, fmt, ap);
     va_end(ap);
-    printf("\n");
-    errors++;
+    error_report(PHASE_SEMANTIC, line, "%s", buf);
 }
 
 static int is_numeric(Type t)
@@ -235,8 +286,12 @@ static void check_stmt(Node *n)
         }
 
         /* 3. make the name visible (keep the first one on redeclaration) */
-        if (!redeclared)
-            symtab_insert(&symtab, n->name, n->type, n->line);
+        if (!redeclared && symtab_insert(&symtab, n->name, n->type,
+                                         n->line) == SYM_OK) {
+            /* remember it for the --json symbol table */
+            record_symbol(n->name, n->type,
+                          symtab_current_scope(&symtab), n->line);
+        }
         break;
     }
 
@@ -305,9 +360,9 @@ static void check_stmt(Node *n)
 
 int semantic_analyze(Node *root)
 {
-    errors = 0;
+    sem_symbols_clear();               /* start from an empty table    */
     symtab_init(&symtab);
     check_stmt(root);
     symtab_destroy(&symtab);
-    return errors;
+    return error_count(PHASE_SEMANTIC);
 }

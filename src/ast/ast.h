@@ -12,6 +12,8 @@
 
 #include <stdbool.h>
 
+#include "common/common.h"   /* StrBuf for ast_format_tree() */
+
 /* ------------------------------------------------------------------ */
 /* Semantic types of the language.                                     */
 /* TYPE_ERROR is used by the semantic analyzer to cascade errors       */
@@ -115,6 +117,7 @@ Node *ast_bool_lit(bool v, int line);
 
 /* ---------------- utilities ---------------------------------------- */
 void ast_print_tree(Node *root);   /* indented tree dump to stdout    */
+void ast_format_tree(Node *root, StrBuf *sb); /* same text into a buffer */
 void ast_free(Node *root);         /* recursive deallocation          */
 char *xstrdup(const char *s);      /* portable strdup (malloc'ed)     */
 const char *type_to_string(Type t);

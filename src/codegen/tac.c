@@ -23,9 +23,24 @@
 
 #include "tac.h"
 #include "ast/ast.h"
+#include "common/common.h"
 
 static int temp_count;   /* generates t1, t2, ...      */
 static int label_count;  /* generates L1, L2, ...      */
+
+/* Every emitted instruction lands here; the driver decides how to
+ * present the list (stdout in human mode, JSON array with --json). */
+static StrList tac_lines;
+
+int tac_line_count(void)
+{
+    return tac_lines.count;
+}
+
+const char *tac_line_at(int idx)
+{
+    return (idx >= 0 && idx < tac_lines.count) ? tac_lines.items[idx] : "";
+}
 
 /* ------------------------------------------------------------------ */
 /* Emission helpers                                                    */
@@ -33,11 +48,12 @@ static int label_count;  /* generates L1, L2, ...      */
 
 static void tac_emit(const char *fmt, ...)
 {
+    char buf[256];
     va_list ap;
     va_start(ap, fmt);
-    vprintf(fmt, ap);
+    vsnprintf(buf, sizeof buf, fmt, ap);
     va_end(ap);
-    printf("\n");
+    sl_push(&tac_lines, buf);
 }
 
 /* Allocate a formatted string (caller frees it). */
@@ -201,6 +217,9 @@ static void gen_stmt(Node *n)
 
 void tac_generate(Node *root)
 {
+    /* tac_lines is a static StrList (zero-initialised); reset it so a
+     * second run would start empty. */
+    sl_reset(&tac_lines);
     temp_count = 0;
     label_count = 0;
     gen_stmt(root);

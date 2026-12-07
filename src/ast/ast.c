@@ -204,11 +204,15 @@ const char *op_to_string(OpKind op)
 
 /* ------------------------------------------------------------------ */
 /* Indented tree printer                                               */
+/*                                                                     */
+/* The recursive worker appends text to a StrBuf; ast_format_tree()    */
+/* exposes that directly (used by --json) and ast_print_tree() wraps   */
+/* it for the human-readable CLI output.                               */
 /* ------------------------------------------------------------------ */
 
 /* One recursive worker: print the node's label at `depth`, then recurse
  * into whichever children that kind owns. */
-static void print_node(Node *n, int depth)
+static void print_node(Node *n, int depth, StrBuf *sb)
 {
     int i;
 
@@ -216,82 +220,91 @@ static void print_node(Node *n, int depth)
         return;
 
     for (i = 0; i < depth; i++)
-        printf("  ");
+        sb_append(sb, "  ");
 
     switch (n->kind) {
     case NODE_PROGRAM:
-        printf("Program\n");
+        sb_append(sb, "Program\n");
         for (i = 0; i < n->stmt_count; i++)
-            print_node(n->stmts[i], depth + 1);
+            print_node(n->stmts[i], depth + 1, sb);
         break;
 
     case NODE_BLOCK:
-        printf("Block (line %d)\n", n->line);
+        sb_appendf(sb, "Block (line %d)\n", n->line);
         for (i = 0; i < n->stmt_count; i++)
-            print_node(n->stmts[i], depth + 1);
+            print_node(n->stmts[i], depth + 1, sb);
         break;
 
     case NODE_VAR_DECL:
-        printf("VarDecl %s %s (line %d)\n",
-               type_to_string(n->type), n->name, n->line);
-        print_node(n->init, depth + 1);   /* prints nothing when NULL */
+        sb_appendf(sb, "VarDecl %s %s (line %d)\n",
+                   type_to_string(n->type), n->name, n->line);
+        print_node(n->init, depth + 1, sb);   /* prints nothing when NULL */
         break;
 
     case NODE_ASSIGN:
-        printf("Assign %s (line %d)\n", n->name, n->line);
-        print_node(n->value, depth + 1);
+        sb_appendf(sb, "Assign %s (line %d)\n", n->name, n->line);
+        print_node(n->value, depth + 1, sb);
         break;
 
     case NODE_IF:
-        printf("If (line %d)\n", n->line);
-        print_node(n->cond,   depth + 1);   /* 1st child: condition */
-        print_node(n->then_b, depth + 1);   /* 2nd child: then-part  */
-        print_node(n->else_b, depth + 1);   /* 3rd child: else-part  */
+        sb_appendf(sb, "If (line %d)\n", n->line);
+        print_node(n->cond,   depth + 1, sb);   /* 1st child: condition */
+        print_node(n->then_b, depth + 1, sb);   /* 2nd child: then-part  */
+        print_node(n->else_b, depth + 1, sb);   /* 3rd child: else-part  */
         break;
 
     case NODE_WHILE:
-        printf("While (line %d)\n", n->line);
-        print_node(n->cond, depth + 1);
-        print_node(n->body, depth + 1);
+        sb_appendf(sb, "While (line %d)\n", n->line);
+        print_node(n->cond, depth + 1, sb);
+        print_node(n->body, depth + 1, sb);
         break;
 
     case NODE_PRINT:
-        printf("Print (line %d)\n", n->line);
-        print_node(n->value, depth + 1);
+        sb_appendf(sb, "Print (line %d)\n", n->line);
+        print_node(n->value, depth + 1, sb);
         break;
 
     case NODE_BINOP:
-        printf("BinOp %s\n", op_to_string(n->op));
-        print_node(n->left,  depth + 1);
-        print_node(n->right, depth + 1);
+        sb_appendf(sb, "BinOp %s\n", op_to_string(n->op));
+        print_node(n->left,  depth + 1, sb);
+        print_node(n->right, depth + 1, sb);
         break;
 
     case NODE_UNOP:
-        printf("UnOp %s\n", op_to_string(n->op));
-        print_node(n->left, depth + 1);
+        sb_appendf(sb, "UnOp %s\n", op_to_string(n->op));
+        print_node(n->left, depth + 1, sb);
         break;
 
     case NODE_VAR_REF:
-        printf("VarRef %s\n", n->name);
+        sb_appendf(sb, "VarRef %s\n", n->name);
         break;
 
     case NODE_INT_LIT:
-        printf("IntLit %ld\n", n->int_val);
+        sb_appendf(sb, "IntLit %ld\n", n->int_val);
         break;
 
     case NODE_FLOAT_LIT:
-        printf("FloatLit %g\n", n->float_val);
+        sb_appendf(sb, "FloatLit %g\n", n->float_val);
         break;
 
     case NODE_BOOL_LIT:
-        printf("BoolLit %s\n", n->bool_val ? "true" : "false");
+        sb_appendf(sb, "BoolLit %s\n", n->bool_val ? "true" : "false");
         break;
     }
 }
 
+void ast_format_tree(Node *root, StrBuf *sb)
+{
+    print_node(root, 0, sb);
+}
+
 void ast_print_tree(Node *root)
 {
-    print_node(root, 0);
+    StrBuf sb;
+    sb_init(&sb);
+    ast_format_tree(root, &sb);
+    fputs(sb.data, stdout);
+    sb_free(&sb);
 }
 
 /* ------------------------------------------------------------------ */

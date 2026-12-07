@@ -1,8 +1,9 @@
 # ------------------------------------------------------------------
-# Makefile - builds the mini-language compiler front-end `nafizc`
+# Makefile - builds the mini-language compiler `compiler`
 #
-#   make            build the compiler
+#   make            build the compiler binary
 #   make test       build + run the whole test suite
+#   make web        run the browser IDE locally (Flask dev server)
 #   make clean      remove generated files and objects
 #
 # Tools: flex, bison, gcc (any POSIX-ish environment, or MinGW on
@@ -33,9 +34,10 @@ else
 EXEEXT =
 endif
 
-TARGET = nafizc$(EXEEXT)
+TARGET = compiler$(EXEEXT)
 
 OBJS = src/main.o \
+       src/common/common.o \
        src/ast/ast.o \
        src/symbol_table/symbol_table.o \
        src/semantic/semantic.o \
@@ -56,17 +58,20 @@ lex.yy.c: src/lexer/lexer.l parser.tab.h
 	$(FLEX) -o lex.yy.c src/lexer/lexer.l
 
 # --- objects -------------------------------------------------------
-parser.tab.o: parser.tab.c parser.tab.h src/ast/ast.h
+parser.tab.o: parser.tab.c parser.tab.h src/ast/ast.h src/common/common.h
 	$(CC) $(CFLAGS) -c parser.tab.c -o parser.tab.o
 
-lex.yy.o: lex.yy.c parser.tab.h src/ast/ast.h
+lex.yy.o: lex.yy.c parser.tab.h src/ast/ast.h src/common/common.h
 	$(CC) $(CFLAGS) -c lex.yy.c -o lex.yy.o
 
 src/main.o: src/main.c parser.tab.h src/ast/ast.h \
-            src/semantic/semantic.h src/codegen/tac.h
+            src/semantic/semantic.h src/codegen/tac.h src/common/common.h
 	$(CC) $(CFLAGS) -c src/main.c -o src/main.o
 
-src/ast/ast.o: src/ast/ast.c src/ast/ast.h
+src/common/common.o: src/common/common.c src/common/common.h
+	$(CC) $(CFLAGS) -c src/common/common.c -o src/common/common.o
+
+src/ast/ast.o: src/ast/ast.c src/ast/ast.h src/common/common.h
 	$(CC) $(CFLAGS) -c src/ast/ast.c -o src/ast/ast.o
 
 src/symbol_table/symbol_table.o: src/symbol_table/symbol_table.c \
@@ -75,24 +80,37 @@ src/symbol_table/symbol_table.o: src/symbol_table/symbol_table.c \
 	$(CC) $(CFLAGS) -c src/symbol_table/symbol_table.c -o src/symbol_table/symbol_table.o
 
 src/semantic/semantic.o: src/semantic/semantic.c src/semantic/semantic.h \
-                         src/symbol_table/symbol_table.h src/ast/ast.h
+                         src/symbol_table/symbol_table.h src/ast/ast.h \
+                         src/common/common.h
 	$(CC) $(CFLAGS) -c src/semantic/semantic.c -o src/semantic/semantic.o
 
-src/codegen/tac.o: src/codegen/tac.c src/codegen/tac.h src/ast/ast.h
+src/codegen/tac.o: src/codegen/tac.c src/codegen/tac.h src/ast/ast.h \
+                   src/common/common.h
 	$(CC) $(CFLAGS) -c src/codegen/tac.c -o src/codegen/tac.o
 
 # --- test suite ----------------------------------------------------
+# Part 1: compiler tests (human output diff + --json shape checks)
+# Part 2: Flask API tests (web backend, uses Flask's test client)
 test: $(TARGET)
 	python tests/run_tests.py "$(CURDIR)/$(TARGET)"
+	python tests/test_api.py "$(CURDIR)/$(TARGET)"
+
+# Part 3: frontend test (needs Node; runs app.js against a DOM shim)
+test-ui:
+	node tests/test_ui.js
+
+# --- browser IDE (Flask dev server) --------------------------------
+web: $(TARGET)
+	python web/app.py
 
 # --- housekeeping --------------------------------------------------
 clean:
 ifeq ($(OS),Windows_NT)
-	-del /Q nafizc.exe lex.yy.c lex.yy.h lex.yy.o parser.tab.c parser.tab.h parser.tab.o parser.output 2>NUL
-	-del /Q src\*.o src\ast\*.o src\symbol_table\*.o src\semantic\*.o src\codegen\*.o 2>NUL
+	-del /Q compiler.exe lex.yy.c lex.yy.h lex.yy.o parser.tab.c parser.tab.h parser.tab.o parser.output 2>NUL
+	-del /Q src\*.o src\common\*.o src\ast\*.o src\symbol_table\*.o src\semantic\*.o src\codegen\*.o 2>NUL
 else
 	rm -f $(TARGET) lex.yy.c lex.yy.o parser.tab.c parser.tab.h parser.tab.o parser.output
-	rm -f src/*.o src/ast/*.o src/symbol_table/*.o src/semantic/*.o src/codegen/*.o
+	rm -f src/*.o src/common/*.o src/ast/*.o src/symbol_table/*.o src/semantic/*.o src/codegen/*.o
 endif
 
-.PHONY: all test clean
+.PHONY: all test test-ui web clean

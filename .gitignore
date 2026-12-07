@@ -1,15 +1,19 @@
-# Flex / Bison generated sources
+# build artifacts
+compiler
+compiler.exe
+*.o
+
+# flex / bison generated sources
 lex.yy.c
 parser.tab.c
 parser.tab.h
 parser.output
 
-# object files
-*.o
-
-# compiled binary
-nafizc
-nafizc.exe
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
 
 # editor / OS noise
 *.swp

@@ -6,9 +6,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
 PROJECT = ROOT.parent
-BIN = str(PROJECT / ("nafizc.exe" if sys.platform == "win32" else "nafizc"))
+BIN = str(PROJECT / ("compiler.exe" if sys.platform == "win32" else "compiler"))
 
-for src in sorted(ROOT.rglob("*.naf")):
+for src in sorted(ROOT.rglob("*.mc")):
     proc = subprocess.run([BIN, str(src)], capture_output=True,
                           text=True, encoding="utf-8", errors="replace")
     out = (proc.stdout + proc.stderr).replace("\r\n", "\n")

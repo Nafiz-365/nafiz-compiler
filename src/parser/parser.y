@@ -21,12 +21,12 @@
 #include <stdlib.h>
 
 #include "ast/ast.h"
+#include "common/common.h"
 
 int yylex(void);
 void yyerror(const char *msg);
 
 extern int yylineno;              /* provided by %option yylineno      */
-extern int syntax_error_count;    /* defined in main.c                 */
 
 /* Root of the AST (defined here, read by main.c after a clean parse). */
 Node *g_ast = NULL;
@@ -231,6 +231,5 @@ expr
 /* ------------------------------------------------------------------ */
 void yyerror(const char *msg)
 {
-    syntax_error_count++;
-    printf("Syntax error at line %d: %s\n", yylineno, msg);
+    error_report(PHASE_SYNTAX, yylineno, "%s", msg);
 }

@@ -16,8 +16,7 @@
 
 #include "parser.tab.h"     /* token codes + YYSTYPE union            */
 #include "ast/ast.h"        /* xstrdup                                */
-
-extern int lex_error_count; /* defined in main.c */
+#include "common/common.h"  /* error_report()                         */
 
 /* Sync the parser's location with the lexer's line counter.  Every token
  * in this language fits on a single line, so first_line == last_line. */
@@ -88,9 +87,10 @@ extern int lex_error_count; /* defined in main.c */
 
     /* ---------------- everything else ---------------- */
 . {
-    printf("Lexical error at line %d: invalid character '%c'\n",
-           yylineno, yytext[0]);
-    lex_error_count++;
+    /* recorded as { phase: lexical, line, message } and, in human
+     * mode, printed immediately as "Lexical error at line N: ..." */
+    error_report(PHASE_LEXICAL, yylineno,
+                 "invalid character '%c'", yytext[0]);
     /* skip the character and keep scanning */
 }
 

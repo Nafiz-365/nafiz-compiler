@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MiniLang Compiler — Web IDE</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <!-- ======================= header ======================= -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">&#9678;</span>
+      <h1>MiniLang <span class="muted">Compiler&nbsp;Web&nbsp;IDE</span></h1>
+    </div>
+
+    <div class="controls">
+      <!-- preset examples dropdown -->
+      <label class="field">
+        <span>Example</span>
+        <select id="example-select">
+          <option value="">— pick an example —</option>
+          <option value="valid">Valid Loop / If-Else</option>
+          <option value="lexical">Lexical Error</option>
+          <option value="syntax">Syntax Error</option>
+          <option value="semantic">Semantic Errors</option>
+        </select>
+      </label>
+
+      <button id="compile-btn" class="primary">Compile &amp; Generate TAC</button>
+
+      <span id="status" class="status idle">idle</span>
+    </div>
+  </header>
+
+  <!-- ======================= split panes ======================= -->
+  <main class="panes">
+
+    <!-- ---------- left: editor ---------- -->
+    <section class="pane editor-pane">
+      <div class="pane-title">Source <span class="muted">(.mc)</span></div>
+
+      <div class="editor-wrap">
+        <!-- gutter with line numbers, synced with the textarea -->
+        <div id="gutter" class="gutter"></div>
+        <textarea id="code" spellcheck="false" autocomplete="off"
+                  placeholder="// write your program here..."></textarea>
+      </div>
+
+      <div class="editor-hint">
+        Types: <code>int</code> <code>float</code> <code>bool</code> &middot;
+        statements: decl, assign, <code>if</code>/<code>else</code>,
+        <code>while</code>, <code>print</code>, nested blocks
+      </div>
+    </section>
+
+    <!-- ---------- right: result tabs ---------- -->
+    <section class="pane result-pane">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="tac">TAC Output</button>
+        <button class="tab" data-tab="ast">AST</button>
+        <button class="tab" data-tab="sym">Symbol Table</button>
+        <button class="tab" data-tab="err">Errors <span id="err-badge" class="badge hidden">0</span></button>
+      </nav>
+
+      <!-- TAC -->
+      <div class="tab-panel active" id="panel-tac">
+        <pre id="tac-out" class="output"><span class="placeholder">Three Address Code appears here after a successful compile.</span></pre>
+      </div>
+
+      <!-- AST -->
+      <div class="tab-panel" id="panel-ast">
+        <pre id="ast-out" class="output"><span class="placeholder">The abstract syntax tree appears here.</span></pre>
+      </div>
+
+      <!-- Symbol table -->
+      <div class="tab-panel" id="panel-sym">
+        <div id="sym-out" class="output">
+          <span class="placeholder">The symbol table appears here.</span>
+        </div>
+      </div>
+
+      <!-- Errors -->
+      <div class="tab-panel" id="panel-err">
+        <div id="err-out" class="output">
+          <span class="placeholder">No errors yet &mdash; press Compile.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    C &middot; Flex &middot; Bison &middot; GCC &rarr; TAC &nbsp;|&nbsp;
+    Flask backend &middot; <code>POST /api/compile</code>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
