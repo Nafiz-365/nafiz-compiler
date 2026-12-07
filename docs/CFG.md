@@ -10,10 +10,10 @@
 - **Comments:** `# ...`, `// ...`, and `/* ... */` (discarded by lexer)
 - **Identifiers:** `[a-zA-Z_][a-zA-Z0-9_]*`
 - **Literals:**
-  - Integer: `[0-9]+`
-  - Float: `[0-9]+\.[0-9]+`
-  - Boolean: `true`, `false`
-  - String: `"..."` with `\n`, `\t`, `\r`, `\"`, `\\`, `\0`
+    - Integer: `[0-9]+`
+    - Float: `[0-9]+\.[0-9]+`
+    - Boolean: `true`, `false`
+    - String: `"..."` with `\n`, `\t`, `\r`, `\"`, `\\`, `\0`
 - **Keywords:** `let`, `fn`, `struct`, `return`, `if`, `elif`, `else`, `while`, `for`, `in`, `break`, `continue`, `int`, `float`, `bool`, `str`, `void`, `and`, `or`, `not`
 - **Operators & Delimiters:** `+`, `-`, `*`, `/`, `%`, `==`, `!=`, `<`, `>`, `<=`, `>=`, `&&`, `||`, `!`, `=`, `->`, `..`, `(`, `)`, `[`, `]`, `:`, `,`, `.`
 - **Built-in Functions:** `print(...)`, `len(x)`, `push(arr, val)`, `pop(arr)`, `str(x)`, `int(x)`, `float(x)`
@@ -49,15 +49,15 @@ type        ::= ( "int" | "float" | "bool" | "str" | "void" | ID ) { "[" "]" }
 
 ### Expression Precedence (Pratt Parser, Lowest → Highest)
 
-| Precedence | Operators | Notes |
-|------------|-----------|-------|
-| 1 | `or`, `\|\|` | Short-circuit logical OR |
-| 2 | `and`, `&&` | Short-circuit logical AND |
-| 3 | `==`, `!=` | Equality (same type) |
-| 4 | `<`, `>`, `<=`, `>=` | Relational (numeric) |
-| 5 | `..` | Half-open integer range `[a, b)` |
-| 6 | `+`, `-` | Numeric add/sub; `str + str` concatenation |
-| 7 | `*`, `/`, `%` | Multiplicative (`%` is `int` only) |
-| 8 | Unary `-`, `not`, `!` | Prefix unary |
-| 9 | `f(...)`, `a[i]`, `p.x` | Calls, indexing, field access |
-| 10 | Literals, `[...]`, `ID`, `(expr)` | Primary expressions |
+| Precedence | Operators                         | Notes                                      |
+| ---------- | --------------------------------- | ------------------------------------------ |
+| 1          | `or`, `\|\|`                      | Short-circuit logical OR                   |
+| 2          | `and`, `&&`                       | Short-circuit logical AND                  |
+| 3          | `==`, `!=`                        | Equality (same type)                       |
+| 4          | `<`, `>`, `<=`, `>=`              | Relational (numeric)                       |
+| 5          | `..`                              | Half-open integer range `[a, b)`           |
+| 6          | `+`, `-`                          | Numeric add/sub; `str + str` concatenation |
+| 7          | `*`, `/`, `%`                     | Multiplicative (`%` is `int` only)         |
+| 8          | Unary `-`, `not`, `!`             | Prefix unary                               |
+| 9          | `f(...)`, `a[i]`, `p.x`           | Calls, indexing, field access              |
+| 10         | Literals, `[...]`, `ID`, `(expr)` | Primary expressions                        |

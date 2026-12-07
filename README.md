@@ -63,6 +63,7 @@ print("Hello, " + "Nafiz-365!")
 ```
 
 **Output:**
+
 ```text
 Manhattan distance: 7
 Fibonacci list: [0, 1, 1, 2, 3, 5, 8]
@@ -123,46 +124,50 @@ nafiz-compiler/
 ## Compiler & VM Internals
 
 ### 1. Lexical Analysis (`src/lexer/lexer.c`)
+
 - Tracks an explicit indentation stack (`MAX_INDENT_DEPTH = 128`) and parenthesis/bracket nesting depth (`paren_depth`).
 - Emits `TOK_INDENT`, `TOK_DEDENT`, and `TOK_NEWLINE` tokens at logical line boundaries while ignoring layout inside `(...)` and `[...]`.
 - Discards `# ...`, `// ...`, and `/* ... */` comments.
 - Parses integers (`[0-9]+`), floats (`[0-9]+\.[0-9]+`), booleans (`true`, `false`), escaped strings (`\n`, `\t`, `\r`, `\"`, `\\`, `\0`), and `..` ranges (ensuring `0..10` tokenizes as `0`, `..`, `10` rather than a float).
 
 ### 2. Parser & AST (`src/parser/parser.c`, `src/ast/ast.c`)
+
 - **Statements:** Recursive-descent parser handling `let`, `fn`, `struct`, `if`/`elif`/`else`, `while`, `for ... in ...`, `break`, `continue`, `return`, assignments (`x`, `arr[i]`, `obj.field`), and expression statements.
 - **Expressions:** Pratt parser with 8 binary/unary precedence levels plus postfix chaining (`f(...)`, `a[i]`, `p.x`).
 - **Error Recovery:** Line-level panic-mode recovery (`synchronize_line`) discards tokens to the next `NEWLINE`/`DEDENT` so subsequent statements continue parsing.
 - **AST:** 24 node kinds (`NODE_PROGRAM` through `NODE_RANGE`), annotated in-place with `inferred_type` during semantic analysis.
 
 ### 3. Symbol Table & Semantic Analyzer (`src/symbol_table/`, `src/semantic/`)
+
 - **Pass 1 (Top-Level Hoisting):** Registers `struct` names, validates struct fields, and records `fn` parameter/return signatures before body checking.
 - **Pass 2 (Scope & Type Checking):**
-  - Enforces static typing and infers `let` types (requiring explicit `: T[]` annotations for empty array literals `[]`).
-  - Retains closed scopes inside `SymTab.all_scopes` so out-of-scope references report explicit scope-violation diagnostics (`declared at line L in scope S is not visible in scope C`).
-  - Validates `break`/`continue` inside loops (`loop_depth`), string indexing immutability, and `stmt_guarantees_return()` across all branches of non-void functions.
+    - Enforces static typing and infers `let` types (requiring explicit `: T[]` annotations for empty array literals `[]`).
+    - Retains closed scopes inside `SymTab.all_scopes` so out-of-scope references report explicit scope-violation diagnostics (`declared at line L in scope S is not visible in scope C`).
+    - Validates `break`/`continue` inside loops (`loop_depth`), string indexing immutability, and `stmt_guarantees_return()` across all branches of non-void functions.
 
 ### 4. Bytecode Compiler & Stack VM (`src/codegen/bytecode.c`, `src/vm/vm.c`)
+
 - **Desugaring:** Lowers `and`/`or` into short-circuit jump sequences (`BC_DUP` + `BC_JMP_IF_FALSE`/`BC_JMP_IF_TRUE`) and `for` loops (both ranges `a..b` and `array`/`str` iterables) into indexed loops using compiler-allocated `$tmp_*` slots.
 - **34 Stack Opcodes:**
-  - *Stack & Constants:* `BC_CONST`, `BC_POP`, `BC_DUP`
-  - *Variables:* `BC_LOAD_GLOBAL`, `BC_STORE_GLOBAL`, `BC_LOAD_LOCAL`, `BC_STORE_LOCAL`
-  - *Arithmetic & Logic:* `BC_ADD`, `BC_ADD_STR`, `BC_SUB`, `BC_MUL`, `BC_DIV`, `BC_MOD`, `BC_NEG`, `BC_NOT`
-  - *Comparison & Control:* `BC_EQ`, `BC_NE`, `BC_LT`, `BC_GT`, `BC_LE`, `BC_GE`, `BC_JMP`, `BC_JMP_IF_FALSE`, `BC_JMP_IF_TRUE`, `BC_CALL`, `BC_CALL_BUILTIN`, `BC_RET`, `BC_HALT`
-  - *Arrays & Structs:* `BC_MAKE_ARRAY`, `BC_INDEX_GET`, `BC_INDEX_SET`, `BC_MAKE_STRUCT`, `BC_FIELD_GET`, `BC_FIELD_SET`
+    - _Stack & Constants:_ `BC_CONST`, `BC_POP`, `BC_DUP`
+    - _Variables:_ `BC_LOAD_GLOBAL`, `BC_STORE_GLOBAL`, `BC_LOAD_LOCAL`, `BC_STORE_LOCAL`
+    - _Arithmetic & Logic:_ `BC_ADD`, `BC_ADD_STR`, `BC_SUB`, `BC_MUL`, `BC_DIV`, `BC_MOD`, `BC_NEG`, `BC_NOT`
+    - _Comparison & Control:_ `BC_EQ`, `BC_NE`, `BC_LT`, `BC_GT`, `BC_LE`, `BC_GE`, `BC_JMP`, `BC_JMP_IF_FALSE`, `BC_JMP_IF_TRUE`, `BC_CALL`, `BC_CALL_BUILTIN`, `BC_RET`, `BC_HALT`
+    - _Arrays & Structs:_ `BC_MAKE_ARRAY`, `BC_INDEX_GET`, `BC_INDEX_SET`, `BC_MAKE_STRUCT`, `BC_FIELD_GET`, `BC_FIELD_SET`
 - **VM Runtime Bounds & Safety:**
-  - `STACK_MAX = 4096`, `FRAMES_MAX = 256`, `LOCALS_MAX = 4096`, `MAX_STEPS = 1000000` (prevents infinite loops in CLI/Web IDE).
-  - Tracks all heap-allocated `OBJ_STR`, `OBJ_ARRAY`, and `OBJ_STRUCT` instances in a VM object list and frees them deterministically on exit.
-  - Reports line-numbered runtime errors for division/modulo by zero, out-of-bounds array/string indexing, empty `pop()`, and invalid `int()`/`float()` string parses.
+    - `STACK_MAX = 4096`, `FRAMES_MAX = 256`, `LOCALS_MAX = 4096`, `MAX_STEPS = 1000000` (prevents infinite loops in CLI/Web IDE).
+    - Tracks all heap-allocated `OBJ_STR`, `OBJ_ARRAY`, and `OBJ_STRUCT` instances in a VM object list and frees them deterministically on exit.
+    - Reports line-numbered runtime errors for division/modulo by zero, out-of-bounds array/string indexing, empty `pop()`, and invalid `int()`/`float()` string parses.
 
 ---
 
 ## Language Reference Summary
 
-| Category | Details |
-|----------|---------|
-| **Types** | `int`, `float`, `bool`, `str`, `void`, `T[]`, `struct` |
+| Category                    | Details                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Types**                   | `int`, `float`, `bool`, `str`, `void`, `T[]`, `struct`                                                  |
 | **Precedence (low → high)** | `or`/`\|\|` → `and`/`&&` → `== !=` → `< > <= >=` → `..` → `+ -` → `* / %` → unary `- not !` → `() [] .` |
-| **Built-ins** | `print(...)`, `len(x)`, `push(arr, val)`, `pop(arr)`, `str(x)`, `int(x)`, `float(x)` |
+| **Built-ins**               | `print(...)`, `len(x)`, `push(arr, val)`, `pop(arr)`, `str(x)`, `int(x)`, `float(x)`                    |
 
 See [docs/CFG.md](docs/CFG.md) for the formal EBNF grammar.
 
@@ -184,22 +189,23 @@ See [docs/CFG.md](docs/CFG.md) for the formal EBNF grammar.
 **Exit Codes:** `0` = success · `1` = compile or runtime error · `2` = CLI usage or file I/O error.
 
 **`--json` Payload:**
+
 ```json
 {
-  "success": true,
-  "errors": [
-    { "phase": "lexical | syntax | semantic | runtime", "line": 1, "message": "..." }
-  ],
-  "ast": "Program\n  ...",
-  "symbol_table": [
-    { "name": "origin", "type": "Point", "scope": 0, "line_declared": 15 }
-  ],
-  "tac": [
-    "0000: JMP -> 0027",
-    "fn fib:",
-    "..."
-  ],
-  "output": "Manhattan distance: 7\n..."
+    "success": true,
+    "errors": [
+        {
+            "phase": "lexical | syntax | semantic | runtime",
+            "line": 1,
+            "message": "..."
+        }
+    ],
+    "ast": "Program\n  ...",
+    "symbol_table": [
+        { "name": "origin", "type": "Point", "scope": 0, "line_declared": 15 }
+    ],
+    "tac": ["0000: JMP -> 0027", "fn fib:", "..."],
+    "output": "Manhattan distance: 7\n..."
 }
 ```
 
@@ -208,18 +214,19 @@ See [docs/CFG.md](docs/CFG.md) for the formal EBNF grammar.
 ## Website & API (`web/`)
 
 - **Pages:**
-  - `/` — Landing overview, sample code card, feature highlights, and 5-stage pipeline overview.
-  - `/docs` — Full language documentation with sticky table-of-contents sidebar.
-  - `/playground` — Interactive split-pane `.nkt` editor (`Tab` inserts 4 spaces, `Ctrl+Enter` compiles & runs, `AbortController` cancels stale requests) with **Output**, **Bytecode**, **AST**, **Symbol Table**, and **Errors** tabs.
+    - `/` — Landing overview, sample code card, feature highlights, and 5-stage pipeline overview.
+    - `/docs` — Full language documentation with sticky table-of-contents sidebar.
+    - `/playground` — Interactive split-pane `.nkt` editor (`Tab` inserts 4 spaces, `Ctrl+Enter` compiles & runs, `AbortController` cancels stale requests) with **Output**, **Bytecode**, **AST**, **Symbol Table**, and **Errors** tabs.
 - **API Route (`POST /api/compile`):**
-  - Validates `{ "code": "..." }` and enforces a **100 KB** source limit (`413` if exceeded).
-  - Routes execution cleanly: optional `COMPILER_API_URL` proxy → cached native `../compiler` (or `../compiler.exe` on Windows) in `os.tmpdir()` with a **5-second timeout** and `2 MB` stdout buffer → automatic `nafizEngine.js` serverless fallback on Vercel.
+    - Validates `{ "code": "..." }` and enforces a **100 KB** source limit (`413` if exceeded).
+    - Routes execution cleanly: optional `COMPILER_API_URL` proxy → cached native `../compiler` (or `../compiler.exe` on Windows) in `os.tmpdir()` with a **5-second timeout** and `2 MB` stdout buffer → automatic `nafizEngine.js` serverless fallback on Vercel.
 
 ---
 
 ## Building, Testing & Running Locally
 
 ### Prerequisites
+
 - **C Toolchain:** `gcc` and `make` (Linux/macOS) or MinGW `gcc` and `mingw32-make` (Windows)
 - **Node.js:** v18+ (verified with Node v24.20.0)
 
@@ -253,6 +260,7 @@ Open <http://localhost:3000> (Documentation: `/docs`, Playground: `/playground`)
 ## Deployment (Vercel & Railway)
 
 ### Vercel (Recommended — Zero `.env`, Zero External Backend)
+
 1. Push the repository to GitHub and import it in **Vercel**.
 2. Set **Root Directory** to `web`.
 3. Click **Deploy** (no `.env` variables required).
@@ -260,7 +268,9 @@ Open <http://localhost:3000> (Documentation: `/docs`, Playground: `/playground`)
 On Vercel serverless functions (where `gcc` is unavailable), `POST /api/compile` automatically falls back to [nafizEngine.js](web/src/lib/nafizEngine.js), producing identical AST, symbol table, bytecode, diagnostics, and VM output. Optionally, set `COMPILER_API_URL` to proxy `/api/compile` to a Railway C-compiler instance.
 
 ### Railway (via Nixpacks)
+
 [nixpacks.toml](nixpacks.toml) configures Docker-free deployment using the native C binary:
+
 - **Setup:** `gcc`, `gnumake`, `nodejs`
 - **Build:** `make && cd web && npm install && npm run build`
 - **Start:** `cd web && npm start`
