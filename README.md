@@ -1,163 +1,194 @@
 # Nafiz-365
 
-**Nafiz-365** (`.nkt`) is a statically-typed, indentation-based programming language with a complete compiler and stack-based Bytecode Virtual Machine written in **C99**, paired with a **Next.js App Router** documentation website and interactive browser Playground.
+**Nafiz-365** (`.nkt`) is a statically-typed, indentation-based programming language powered by a **native C99 compiler and stack-based Bytecode Virtual Machine**, paired with a **Next.js App Router** documentation portal and interactive browser Playground.
 
-The entire project runs with **zero Python** and **zero Docker**—requiring only **GCC + Make** for the native compiler/VM and **Node.js** for the test suite and web platform.
+It is engineered with **zero external language dependencies**—no Python, no Docker, and no Flex/Bison build-time generators. The native compiler/VM builds directly with **GCC + Make**, and the test runner and web platform run on **Node.js**.
 
 ```text
-source (.nkt) ─▶ lexer.c ─▶ parser.c ─▶ semantic.c ─▶ bytecode.c ─▶ vm.c
-                 (INDENT/    (Pratt &    (2-Pass       (34 Stack     (Stack
-                  DEDENT)     RD AST)     Inference)    Opcodes)      Execution)
+  .nkt source
+       │
+       ▼
+  ┌──────────┐   TokenList    ┌──────────┐    AST     ┌────────────┐
+  │  Lexer   │ ─────────────▶ │  Parser  │ ─────────▶ │  Semantic  │
+  │ lexer.c  │  INDENT/DEDENT │ parser.c │  Pratt/RD  │ semantic.c │
+  └──────────┘                └──────────┘            └────────────┘
+                                                            │ typed AST
+                                                            ▼
+  ┌──────────┐   stdout /     ┌──────────┐  Bytecode  ┌────────────┐
+  │  Web IDE │ ◀── --json ─── │ Stack VM │ ◀───────── │  Codegen   │
+  │ Next.js  │                │   vm.c   │  34 ops    │ bytecode.c │
+  └──────────┘                └──────────┘            └────────────┘
 ```
 
 ---
 
-## Table of Contents
+## Key Capabilities
 
-1. [Repository Structure](#1-repository-structure)
-2. [Language Specification](#2-language-specification)
-3. [Compiler & Bytecode VM Architecture](#3-compiler--bytecode-vm-architecture)
-4. [CLI Usage & JSON Schema](#4-cli-usage--json-schema)
-5. [Website & Interactive Playground](#5-website--interactive-playground)
-6. [Building & Testing](#6-building--testing)
-7. [Deployment (Railway / Nixpacks)](#7-deployment-railway--nixpacks)
+- **Clean Indentation Syntax:** 4-space blocks delimited by `:` and `INDENT` / `DEDENT` tokens (tabs expand to 4 spaces; newlines and indentation are ignored inside `(...)` and `[...]`).
+- **Static Typing with `let` Inference:** Supports `int`, `float`, `bool`, `str`, `void`, mutable homogeneous arrays (`T[]`), and user-defined `struct` records.
+- **Functions, Recursion & Structs:** Two-pass top-level hoisting allows mutual references and recursion, with compile-time return-path verification for non-void functions.
+- **Control Flow Safety:** `if` / `elif` / `else`, `while`, `for i in a..b`, `for item in array_or_str`, plus `break` and `continue` statically validated against loop nesting.
+- **Complete Bytecode VM:** Compiles validated ASTs to 34 stack opcodes with short-circuit logic, call frames, heap-managed objects, bounds checking, and step-limit protection.
+- **Integrated Web Platform:** Multi-page Next.js site featuring Overview (`/`), Language Documentation (`/docs`), and a live split-pane IDE (`/playground`).
 
 ---
 
-## 1. Repository Structure
+## Quick Example (`examples/sample.nkt`)
+
+```text
+struct Point:
+    x: int
+    y: int
+
+fn fib(n: int) -> int:
+    if n <= 1:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+fn manhattan(p: Point) -> int:
+    return p.x + p.y
+
+let origin = Point(3, 4)
+print("Manhattan distance:", manhattan(origin))
+
+let fibs: int[] = []
+for i in 0..8:
+    if i == 7:
+        continue
+    push(fibs, fib(i))
+
+print("Fibonacci list:", fibs)
+print("Length:", len(fibs))
+print("Hello, " + "Nafiz-365!")
+```
+
+**Output:**
+```text
+Manhattan distance: 7
+Fibonacci list: [0, 1, 1, 2, 3, 5, 8]
+Length: 7
+Hello, Nafiz-365!
+```
+
+---
+
+## Repository Architecture
 
 ```text
 nafiz-compiler/
 ├── src/
-│   ├── main.c                        CLI driver (execute, --emit, --json)
-│   ├── common.h / common.c           Type pool, ErrorList, StrBuf, StrList, JSON escaping
-│   ├── lexer/lexer.{h,c}             Indentation-aware scanner (INDENT / DEDENT / NEWLINE)
-│   ├── parser/parser.{h,c}           Recursive-descent statement + Pratt expression parser
-│   ├── ast/ast.{h,c}                 AST node types, constructors, indented tree printer
-│   ├── symbol_table/symbol_table.{h,c} Nested-scope symbol table with closed-scope retention
-│   ├── semantic/semantic.{h,c}       Two-pass type checker, `let` inference, return-path check
-│   ├── codegen/bytecode.{h,c}        Bytecode compiler, constant pool, disassembler
-│   └── vm/vm.{h,c}                   Stack-based Bytecode VM with runtime safety guards
-├── build/                            Generated .o object files (gitignored)
-├── web/                              Next.js 15 App Router website & Playground IDE
-│   ├── src/app/page.js               Home page (/)
-│   ├── src/app/docs/page.js          Language & architecture documentation (/docs)
-│   ├── src/app/playground/page.js    Interactive IDE (/playground)
-│   ├── src/app/api/compile/route.js  POST /api/compile handler (executes compiler --json)
-│   ├── src/components/               Shared Navbar & Footer components
-│   └── src/lib/presets.js            Playground preset programs
+│   ├── main.c                          CLI driver (run, --emit, --json)
+│   ├── common.h / common.c             Type pool, ErrorList, StrBuf, StrList, JSON escaping
+│   ├── lexer/lexer.{h,c}               Indentation-aware scanner (INDENT / DEDENT / NEWLINE)
+│   ├── parser/parser.{h,c}             Recursive-descent statement + Pratt expression parser
+│   ├── ast/ast.{h,c}                   24 AST node kinds, constructors, indented tree dump
+│   ├── symbol_table/symbol_table.{h,c} Nested-scope table retaining closed scopes for diagnostics
+│   ├── semantic/semantic.{h,c}         Two-pass type checker, `let` inference, return-path check
+│   ├── codegen/bytecode.{h,c}          Bytecode compiler, constant pool, disassembler
+│   └── vm/vm.{h,c}                     Stack-based Bytecode VM with runtime safety guards
+├── build/                              Compiled .o object files (generated by Make, gitignored)
+├── web/                                Next.js 15 App Router website & Playground IDE
+│   ├── package.json                    Next.js ^15.3.0, React ^19.0.0
+│   ├── jsconfig.json                   `@/*` -> `./src/*` path alias
+│   ├── next.config.mjs                 Next.js configuration
+│   └── src/
+│       ├── app/page.js                 Home landing page (/)
+│       ├── app/docs/page.js            Language & compiler reference (/docs)
+│       ├── app/playground/page.js      Split-pane Playground IDE (/playground)
+│       ├── app/api/compile/route.js    POST /api/compile handler (spawns compiler --json)
+│       ├── app/layout.js / globals.css Root layout & dark developer theme
+│       ├── components/Navbar.js        Top navigation bar
+│       ├── components/Footer.js        Shared page footer
+│       └── lib/presets.js              Playground preset programs
 ├── examples/
-│   ├── sample.nkt                    Full showcase (structs, recursion, arrays, strings)
-│   ├── control_flow.nkt              if/elif/else, while, for-in, break, continue
-│   └── structs_arrays.nkt            Struct records, array & field mutation
+│   ├── sample.nkt                      Full showcase (structs, recursion, arrays, strings)
+│   ├── control_flow.nkt                if/elif/else, while, for-in, break, continue
+│   └── structs_arrays.nkt              Struct constructors, array & field mutation
 ├── tests/
-│   ├── run_tests.js                  Node.js regression runner (human diff + --json schema)
-│   ├── valid/                        Valid program output & JSON checks
-│   ├── lexical_errors/               Invalid characters & inconsistent indentation
-│   ├── syntax_errors/                Missing colons / malformed syntax
-│   ├── semantic_errors/              Scope violations, type mismatches, invalid break/return
-│   └── runtime_errors/               Out-of-bounds indexing & runtime traps
-├── docs/CFG.md                       Formal EBNF grammar & precedence reference
-├── Makefile                          Build, test, web, and clean targets
-├── nixpacks.toml                     Docker-free Railway deployment configuration
+│   ├── run_tests.js                    Node.js regression runner (human diff + --json schema)
+│   ├── valid/                          Valid execution output & JSON checks
+│   ├── lexical_errors/                 Invalid characters & inconsistent indentation
+│   ├── syntax_errors/                  Malformed syntax & missing block colons
+│   ├── semantic_errors/                Scope violations, type mismatches, invalid break/return
+│   └── runtime_errors/                 Out-of-bounds indexing & runtime traps
+├── docs/CFG.md                         Formal EBNF grammar & operator precedence
+├── Makefile                            Build (`build/`), test, web, and clean targets
+├── nixpacks.toml                       Docker-free Railway deployment config
 └── .gitignore
 ```
 
 ---
 
-## 2. Language Specification
+## Compiler & VM Internals
 
-### Lexical Rules & Comments
-- **Indentation Blocks:** 4-space indentation blocks opened with `:` and tracked via `TOK_INDENT` / `TOK_DEDENT` / `TOK_NEWLINE` (tabs expand to 4 spaces; newlines and indentation are ignored inside `(...)` and `[...]`).
-- **Comments:** `# ...`, `// ...`, and multi-line `/* ... */` are discarded by the lexer.
-- **Identifiers:** `[a-zA-Z_][a-zA-Z0-9_]*`
-- **Literals:**
-  - `int`: `[0-9]+` (carefully avoids consuming `0..10` range syntax as a float)
-  - `float`: `[0-9]+\.[0-9]+`
-  - `bool`: `true`, `false`
-  - `str`: `"..."` supporting `\n`, `\t`, `\r`, `\"`, `\\`, `\0`
+### 1. Lexical Analysis (`src/lexer/lexer.c`)
+- Tracks an explicit indentation stack (`MAX_INDENT_DEPTH = 128`) and parenthesis/bracket nesting depth (`paren_depth`).
+- Emits `TOK_INDENT`, `TOK_DEDENT`, and `TOK_NEWLINE` tokens at logical line boundaries while ignoring layout inside `(...)` and `[...]`.
+- Discards `# ...`, `// ...`, and `/* ... */` comments.
+- Parses integers (`[0-9]+`), floats (`[0-9]+\.[0-9]+`), booleans (`true`, `false`), escaped strings (`\n`, `\t`, `\r`, `\"`, `\\`, `\0`), and `..` ranges (ensuring `0..10` tokenizes as `0`, `..`, `10` rather than a float).
 
-### Types & `let` Type Inference
-Nafiz-365 is statically typed with local inference:
-- Primitives: `int`, `float`, `bool`, `str`, `void`
-- Arrays: `T[]` (mutable, homogeneous, e.g., `int[]`, `str[]`)
-- Structs: `struct Name:` record types (instantiated positionally via `Name(arg1, arg2, ...)`)
+### 2. Parser & AST (`src/parser/parser.c`, `src/ast/ast.c`)
+- **Statements:** Recursive-descent parser handling `let`, `fn`, `struct`, `if`/`elif`/`else`, `while`, `for ... in ...`, `break`, `continue`, `return`, assignments (`x`, `arr[i]`, `obj.field`), and expression statements.
+- **Expressions:** Pratt parser with 8 binary/unary precedence levels plus postfix chaining (`f(...)`, `a[i]`, `p.x`).
+- **Error Recovery:** Line-level panic-mode recovery (`synchronize_line`) discards tokens to the next `NEWLINE`/`DEDENT` so subsequent statements continue parsing.
+- **AST:** 24 node kinds (`NODE_PROGRAM` through `NODE_RANGE`), annotated in-place with `inferred_type` during semantic analysis.
 
-```text
-let count = 10               // inferred int
-let ratio: float = 3.14      // explicit float
-let active = true            // inferred bool
-let nums = [1, 2, 3]         // inferred int[]
-let empty: int[] = []        // annotation required for empty array []
-```
+### 3. Symbol Table & Semantic Analyzer (`src/symbol_table/`, `src/semantic/`)
+- **Pass 1 (Top-Level Hoisting):** Registers `struct` names, validates struct fields, and records `fn` parameter/return signatures before body checking.
+- **Pass 2 (Scope & Type Checking):**
+  - Enforces static typing and infers `let` types (requiring explicit `: T[]` annotations for empty array literals `[]`).
+  - Retains closed scopes inside `SymTab.all_scopes` so out-of-scope references report explicit scope-violation diagnostics (`declared at line L in scope S is not visible in scope C`).
+  - Validates `break`/`continue` inside loops (`loop_depth`), string indexing immutability, and `stmt_guarantees_return()` across all branches of non-void functions.
 
-### Operators & Precedence (Lowest → Highest)
+### 4. Bytecode Compiler & Stack VM (`src/codegen/bytecode.c`, `src/vm/vm.c`)
+- **Desugaring:** Lowers `and`/`or` into short-circuit jump sequences (`BC_DUP` + `BC_JMP_IF_FALSE`/`BC_JMP_IF_TRUE`) and `for` loops (both ranges `a..b` and `array`/`str` iterables) into indexed loops using compiler-allocated `$tmp_*` slots.
+- **34 Stack Opcodes:**
+  - *Stack & Constants:* `BC_CONST`, `BC_POP`, `BC_DUP`
+  - *Variables:* `BC_LOAD_GLOBAL`, `BC_STORE_GLOBAL`, `BC_LOAD_LOCAL`, `BC_STORE_LOCAL`
+  - *Arithmetic & Logic:* `BC_ADD`, `BC_ADD_STR`, `BC_SUB`, `BC_MUL`, `BC_DIV`, `BC_MOD`, `BC_NEG`, `BC_NOT`
+  - *Comparison & Control:* `BC_EQ`, `BC_NE`, `BC_LT`, `BC_GT`, `BC_LE`, `BC_GE`, `BC_JMP`, `BC_JMP_IF_FALSE`, `BC_JMP_IF_TRUE`, `BC_CALL`, `BC_CALL_BUILTIN`, `BC_RET`, `BC_HALT`
+  - *Arrays & Structs:* `BC_MAKE_ARRAY`, `BC_INDEX_GET`, `BC_INDEX_SET`, `BC_MAKE_STRUCT`, `BC_FIELD_GET`, `BC_FIELD_SET`
+- **VM Runtime Bounds & Safety:**
+  - `STACK_MAX = 4096`, `FRAMES_MAX = 256`, `LOCALS_MAX = 4096`, `MAX_STEPS = 1000000` (prevents infinite loops in CLI/Web IDE).
+  - Tracks all heap-allocated `OBJ_STR`, `OBJ_ARRAY`, and `OBJ_STRUCT` instances in a VM object list and frees them deterministically on exit.
+  - Reports line-numbered runtime errors for division/modulo by zero, out-of-bounds array/string indexing, empty `pop()`, and invalid `int()`/`float()` string parses.
 
-| Precedence | Operators | Semantics |
-|------------|-----------|-----------|
-| 1 | `or`, `\|\|` | Short-circuit logical OR (`bool` only) |
-| 2 | `and`, `&&` | Short-circuit logical AND (`bool` only) |
-| 3 | `==`, `!=` | Structural/value equality (matching types → `bool`) |
-| 4 | `<`, `>`, `<=`, `>=` | Relational comparison (numeric → `bool`) |
-| 5 | `..` | Half-open integer range `[start, end)` |
-| 6 | `+`, `-` | Numeric math (`int`/`float`); `str + str` concatenation |
-| 7 | `*`, `/`, `%` | Multiplicative (`%` requires `int` operands) |
-| 8 | Unary `-`, `not`, `!` | Prefix negation / logical NOT |
-| 9 | `f(...)`, `a[i]`, `p.x` | Calls/constructors, indexing, struct field access |
+---
 
-### Control Flow, Functions & Structs
-- **Conditionals:** `if cond:`, `elif cond:`, `else:` (conditions must be `bool`).
-- **Loops:** `while cond:`, `for i in a..b:`, `for item in array_or_str:`, with `break` and `continue` statically verified to appear inside a loop.
-- **Functions & Structs:** Top-level `fn` and `struct` definitions are hoisted in Pass 1 for recursion and mutual references; non-void functions are checked to ensure every control-flow path returns a matching type.
+## Language Reference Summary
 
-### Built-in Functions
-
-| Builtin | Signature | Behavior |
-|---------|-----------|----------|
-| `print(...)` | `(any...) -> void` | Prints space-separated values followed by a newline |
-| `len(x)` | `(T[] \| str) -> int` | Returns array or string length |
-| `push(arr, val)` | `(T[], T) -> void` | Appends element to an array in place |
-| `pop(arr)` | `(T[]) -> T` | Removes and returns the last element (traps if empty) |
-| `str(x)` | `(any) -> str` | Formats any value as a string |
-| `int(x)` | `(int \| float \| bool \| str) -> int` | Converts or parses an integer |
-| `float(x)` | `(int \| float \| str) -> float` | Converts or parses a floating-point number |
+| Category | Details |
+|----------|---------|
+| **Types** | `int`, `float`, `bool`, `str`, `void`, `T[]`, `struct` |
+| **Precedence (low → high)** | `or`/`\|\|` → `and`/`&&` → `== !=` → `< > <= >=` → `..` → `+ -` → `* / %` → unary `- not !` → `() [] .` |
+| **Built-ins** | `print(...)`, `len(x)`, `push(arr, val)`, `pop(arr)`, `str(x)`, `int(x)`, `float(x)` |
 
 See [docs/CFG.md](docs/CFG.md) for the formal EBNF grammar.
 
 ---
 
-## 3. Compiler & Bytecode VM Architecture
-
-1. **Lexer (`src/lexer/lexer.c`):** Maintains an indentation stack (`MAX_INDENT_DEPTH = 128`) and parenthesis/bracket depth counter, reporting invalid characters, unterminated strings/comments, and inconsistent indentation with line numbers.
-2. **Parser (`src/parser/parser.c`):** Combines recursive descent for statements/declarations with a Pratt parser for expressions. Uses line-level panic-mode recovery (`synchronize_line`) so multiple syntax errors can be reported without crashing.
-3. **AST (`src/ast/ast.c`):** Represents 24 node kinds (`NODE_PROGRAM` through `NODE_RANGE`), carries `inferred_type` annotations for codegen, and formats an indented tree dump.
-4. **Symbol Table (`src/symbol_table/symbol_table.c`):** Stores variables, functions, and structs across nested scopes. Closed scopes remain linked in `all_scopes` so out-of-scope accesses produce explicit scope-violation errors (`declared at line L in scope S is not visible in scope C`).
-5. **Semantic Analyzer (`src/semantic/semantic.c`):** Two-pass analysis: Pass 1 registers structs/fields and function signatures; Pass 2 resolves scopes, infers `let` types, enforces immutability on string indexing, validates loop depth for `break`/`continue`, and verifies return paths.
-6. **Bytecode Compiler (`src/codegen/bytecode.c`):** Lowers the validated AST into **34 stack opcodes** (`BC_CONST`, `BC_LOAD_GLOBAL`/`LOCAL`, `BC_STORE_GLOBAL`/`LOCAL`, arithmetic/comparison ops, short-circuit jumps `BC_JMP_IF_FALSE`/`TRUE`, `BC_CALL`, `BC_CALL_BUILTIN`, `BC_MAKE_ARRAY`, `BC_INDEX_GET`/`SET`, `BC_MAKE_STRUCT`, `BC_FIELD_GET`/`SET`, `BC_RET`, `BC_HALT`) and generates disassembled output.
-7. **Stack VM (`src/vm/vm.c`):** Executes bytecode with bounded resources (`STACK_MAX = 4096`, `FRAMES_MAX = 256`, `LOCALS_MAX = 4096`, `MAX_STEPS = 1000000`), tracked heap objects (`OBJ_STR`, `OBJ_ARRAY`, `OBJ_STRUCT`), division/modulo-by-zero checks, bounds checking, and captured `StrBuf` output.
-
----
-
-## 4. CLI Usage & JSON Schema
+## CLI Usage & JSON Contract
 
 ```sh
-# Compile and execute
+# Compile and execute a .nkt program
 ./compiler examples/sample.nkt
 
 # Print AST, Bytecode disassembly, and execution output
 ./compiler --emit examples/sample.nkt
 
-# Emit structured JSON (used by the Web Playground API)
+# Emit structured JSON (used by POST /api/compile)
 ./compiler --json examples/sample.nkt
 ```
 
-**Exit codes:** `0` = success, `1` = lexical/syntax/semantic/runtime error, `2` = usage or file I/O error.
+**Exit Codes:** `0` = success · `1` = compile or runtime error · `2` = CLI usage or file I/O error.
 
-**`--json` Output Format:**
+**`--json` Payload:**
 ```json
 {
   "success": true,
-  "errors": [],
+  "errors": [
+    { "phase": "lexical | syntax | semantic | runtime", "line": 1, "message": "..." }
+  ],
   "ast": "Program\n  ...",
   "symbol_table": [
     { "name": "origin", "type": "Point", "scope": 0, "line_declared": 15 }
@@ -173,48 +204,53 @@ See [docs/CFG.md](docs/CFG.md) for the formal EBNF grammar.
 
 ---
 
-## 5. Website & Interactive Playground
+## Website & API (`web/`)
 
-The `web/` workspace is a **Next.js 15 App Router** application serving:
-- **`/`** — Overview page with quickstart, language highlights, and pipeline breakdown.
-- **`/docs`** — Full language and compiler architecture documentation with sticky TOC navigation.
-- **`/playground`** — Split-pane `.nkt` editor with line numbers, `Tab` / `Ctrl+Enter` shortcuts, preset selector, and **Output**, **Bytecode**, **AST**, **Symbol Table**, and **Errors** tabs.
-- **`POST /api/compile`** (`web/src/app/api/compile/route.js`) — Writes submitted source to a temporary `.nkt` file in `os.tmpdir()`, executes `../compiler --json <tmpFile>` (or `../compiler.exe` on Windows) with a 5-second timeout, removes the temp file in `finally`, and returns the JSON payload.
+- **Pages:**
+  - `/` — Landing overview, sample code card, feature highlights, and 5-stage pipeline overview.
+  - `/docs` — Full language documentation with sticky table-of-contents sidebar.
+  - `/playground` — Interactive split-pane `.nkt` editor (`Tab` inserts 4 spaces, `Ctrl+Enter` compiles & runs) with **Output**, **Bytecode**, **AST**, **Symbol Table**, and **Errors** tabs.
+- **API Route (`POST /api/compile`):**
+  - Accepts `{ "code": "..." }`, writes a temporary `.nkt` file in `os.tmpdir()`, runs `../compiler --json <tmpFile>` (or `../compiler.exe` on Windows) via `child_process.execFile` with a **5-second timeout** and `2 MB` stdout buffer, deletes the temp file in `finally`, and returns the parsed JSON response.
 
 ---
 
-## 6. Building & Testing
+## Building, Testing & Running Locally
 
-### Build & Run Tests
+### Prerequisites
+- **C Toolchain:** `gcc` and `make` (Linux/macOS) or MinGW `gcc` and `mingw32-make` (Windows)
+- **Node.js:** v18+ (verified with Node v24.20.0)
+
+### Build & Test the Compiler
 
 ```sh
 # Linux / macOS
 make
 make test
 
-# Windows (MinGW GCC + mingw32-make)
+# Windows (MinGW)
 mingw32-make
 mingw32-make test
 ```
 
-`tests/run_tests.js` runs **16 automated checks** across 5 categories (`valid`, `lexical_errors`, `syntax_errors`, `semantic_errors`, `runtime_errors`) verifying both exact human-readable `.expected` output and `--json` response structure.
+`tests/run_tests.js` runs **16 checks** across 5 test categories (`valid`, `lexical_errors`, `syntax_errors`, `semantic_errors`, `runtime_errors`), verifying both exact CLI stdout diffs against `.expected` files and `--json` schema invariants.
 
-### Run the Web Platform Locally
+### Run the Next.js Website & Playground
 
 ```sh
-make              # or mingw32-make on Windows (must build ./compiler first)
+make               # or mingw32-make on Windows (builds ./compiler first)
 cd web
 npm install
 npm run dev
 ```
 
-Open <http://localhost:3000> (Playground at <http://localhost:3000/playground>, Docs at <http://localhost:3000/docs>).
+Open <http://localhost:3000> (Documentation: `/docs`, Playground: `/playground`).
 
 ---
 
-## 7. Deployment (Railway / Nixpacks)
+## Deployment (Railway via Nixpacks)
 
-[nixpacks.toml](nixpacks.toml) provides Docker-free Railway deployment:
-- **Setup packages:** `gcc`, `gnumake`, `nodejs`
-- **Build command:** `make && cd web && npm install && npm run build`
-- **Start command:** `cd web && npm start`
+[nixpacks.toml](nixpacks.toml) configures Docker-free deployment:
+- **Setup:** `gcc`, `gnumake`, `nodejs`
+- **Build:** `make && cd web && npm install && npm run build`
+- **Start:** `cd web && npm start`
