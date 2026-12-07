@@ -8,6 +8,12 @@ compiler.exe
 web/node_modules/
 web/.next/
 
+# Environment files
+.env
+.env*.local
+web/.env
+web/.env*.local
+
 # Editor / OS files
 *.swp
 .DS_Store

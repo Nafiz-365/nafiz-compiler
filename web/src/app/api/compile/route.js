@@ -4,12 +4,26 @@ import fs from "fs/promises";
 import os from "os";
 import path from "path";
 import crypto from "crypto";
+import { compileAndRunNafiz365 } from "@/lib/nafizEngine";
 
 export const runtime = "nodejs";
 
+function errorPayload(message, status = 500) {
+  return NextResponse.json(
+    {
+      success: false,
+      errors: [{ phase: "server", line: 0, message }],
+      ast: "",
+      symbol_table: [],
+      tac: [],
+      output: "",
+    },
+    { status }
+  );
+}
+
 function resolveCompilerBinary() {
   const binName = process.platform === "win32" ? "compiler.exe" : "compiler";
-  // When Next.js runs in `web/`, the compiler binary lives in `../compiler(.exe)`.
   return path.resolve(process.cwd(), "..", binName);
 }
 
@@ -24,8 +38,6 @@ function runCompilerJson(binaryPath, sourcePath) {
           reject(new Error("Compiler timed out after 5 seconds."));
           return;
         }
-        // Exit code 1 is expected when compilation reports lexical/syntax/semantic errors;
-        // stdout still holds the structured JSON document.
         if (stdout && stdout.trim().length > 0) {
           resolve({ stdout, stderr });
           return;
@@ -45,59 +57,52 @@ export async function POST(request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      {
-        success: false,
-        errors: [
-          { phase: "server", line: 0, message: "Invalid JSON request body." },
-        ],
-        ast: "",
-        symbol_table: [],
-        tac: [],
-      },
-      { status: 400 }
-    );
+    return errorPayload("Invalid JSON request body.", 400);
   }
 
   if (!body || typeof body.code !== "string") {
-    return NextResponse.json(
-      {
-        success: false,
-        errors: [
-          {
-            phase: "server",
-            line: 0,
-            message: "Request body must include a string 'code' field.",
-          },
-        ],
-        ast: "",
-        symbol_table: [],
-        tac: [],
-      },
-      { status: 400 }
-    );
+    return errorPayload("Request body must include a string 'code' field.", 400);
   }
 
+  // 1. Optional remote compiler backend if configured
+  const remoteBase = process.env.COMPILER_API_URL?.trim().replace(/\/+$/, "");
+  if (remoteBase) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      const resp = await fetch(`${remoteBase}/api/compile`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: body.code }),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      const data = await resp.json();
+      return NextResponse.json(data, { status: resp.status });
+    } catch (err) {
+      return errorPayload(
+        err instanceof Error
+          ? `Remote compiler error: ${err.message}`
+          : "Remote compiler request failed.",
+        502
+      );
+    }
+  }
+
+  // 2. Native C compiler binary when available (local dev / Railway)
   const compilerBin = resolveCompilerBinary();
+  let hasNativeBinary = false;
   try {
     await fs.access(compilerBin);
+    hasNativeBinary = true;
   } catch {
-    return NextResponse.json(
-      {
-        success: false,
-        errors: [
-          {
-            phase: "server",
-            line: 0,
-            message: `Compiler binary not found at ${compilerBin}. Run 'make' first.`,
-          },
-        ],
-        ast: "",
-        symbol_table: [],
-        tac: [],
-      },
-      { status: 500 }
-    );
+    hasNativeBinary = false;
+  }
+
+  if (!hasNativeBinary) {
+    // 3. Serverless JS fallback for Vercel deployments (zero .env, zero external backend)
+    const result = compileAndRunNafiz365(body.code);
+    return NextResponse.json(result, { status: 200 });
   }
 
   const tmpFile = path.join(
@@ -111,21 +116,9 @@ export async function POST(request) {
     const result = JSON.parse(stdout);
     return NextResponse.json(result, { status: 200 });
   } catch (err) {
-    return NextResponse.json(
-      {
-        success: false,
-        errors: [
-          {
-            phase: "server",
-            line: 0,
-            message: err instanceof Error ? err.message : "Compilation failed.",
-          },
-        ],
-        ast: "",
-        symbol_table: [],
-        tac: [],
-      },
-      { status: 500 }
+    return errorPayload(
+      err instanceof Error ? err.message : "Compilation failed.",
+      500
     );
   } finally {
     await fs.unlink(tmpFile).catch(() => {});

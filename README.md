@@ -99,7 +99,8 @@ nafiz-compiler/
 │       ├── app/layout.js / globals.css Root layout & dark developer theme
 │       ├── components/Navbar.js        Top navigation bar
 │       ├── components/Footer.js        Shared page footer
-│       └── lib/presets.js              Playground preset programs
+│       ├── lib/presets.js              Playground preset programs
+│       └── lib/nafizEngine.js          Zero-dependency JS engine fallback for Vercel
 ├── examples/
 │   ├── sample.nkt                      Full showcase (structs, recursion, arrays, strings)
 │   ├── control_flow.nkt                if/elif/else, while, for-in, break, continue
@@ -248,9 +249,17 @@ Open <http://localhost:3000> (Documentation: `/docs`, Playground: `/playground`)
 
 ---
 
-## Deployment (Railway via Nixpacks)
+## Deployment (Vercel & Railway)
 
-[nixpacks.toml](nixpacks.toml) configures Docker-free deployment:
+### Vercel (Recommended — Zero `.env`, Zero External Backend)
+1. Push the repository to GitHub and import it in **Vercel**.
+2. Set **Root Directory** to `web`.
+3. Click **Deploy** (no `.env` variables required).
+
+On Vercel serverless functions (where `gcc` is unavailable), `POST /api/compile` automatically falls back to [nafizEngine.js](web/src/lib/nafizEngine.js), producing identical AST, symbol table, bytecode, diagnostics, and VM output. Optionally, set `COMPILER_API_URL` to proxy `/api/compile` to a Railway C-compiler instance.
+
+### Railway (via Nixpacks)
+[nixpacks.toml](nixpacks.toml) configures Docker-free deployment using the native C binary:
 - **Setup:** `gcc`, `gnumake`, `nodejs`
 - **Build:** `make && cd web && npm install && npm run build`
 - **Start:** `cd web && npm start`
