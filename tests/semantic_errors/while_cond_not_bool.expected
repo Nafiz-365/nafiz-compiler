@@ -1,0 +1,10 @@
+== AST ==
+Program
+  VarDecl float f (line 2)
+    FloatLit 1.5
+  While (line 3)
+    VarRef f
+    Print (line 4)
+      VarRef f
+Semantic error at line 3: condition of 'while' must be bool, got float
+Compilation failed: 1 error(s) [lexical: 0, syntax: 0, semantic: 1]

@@ -1,0 +1,12 @@
+== AST ==
+Program
+  VarDecl float f (line 2)
+    FloatLit 5.5
+  VarDecl int r (line 3)
+    BinOp %
+      VarRef f
+      FloatLit 2
+  Print (line 4)
+    VarRef r
+Semantic error at line 3: invalid operand types for '%' (modulus requires int operands, got float and float)
+Compilation failed: 1 error(s) [lexical: 0, syntax: 0, semantic: 1]

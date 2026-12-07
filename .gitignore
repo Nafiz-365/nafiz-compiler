@@ -1,0 +1,16 @@
+# Flex / Bison generated sources
+lex.yy.c
+parser.tab.c
+parser.tab.h
+parser.output
+
+# object files
+*.o
+
+# compiled binary
+nafizc
+nafizc.exe
+
+# editor / OS noise
+*.swp
+.DS_Store

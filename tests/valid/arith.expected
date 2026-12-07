@@ -1,0 +1,68 @@
+== AST ==
+Program
+  VarDecl int a (line 2)
+    IntLit 10
+  VarDecl int b (line 3)
+    IntLit 3
+  VarDecl float f (line 4)
+    FloatLit 2.5
+  Print (line 5)
+    BinOp +
+      VarRef a
+      BinOp *
+        VarRef b
+        IntLit 2
+  Print (line 6)
+    BinOp -
+      BinOp -
+        VarRef a
+        VarRef b
+      IntLit 1
+  Print (line 7)
+    BinOp *
+      BinOp +
+        VarRef a
+        VarRef b
+      IntLit 2
+  Print (line 8)
+    BinOp *
+      UnOp -
+        VarRef a
+      VarRef b
+  Print (line 9)
+    BinOp %
+      VarRef a
+      VarRef b
+  Print (line 10)
+    BinOp +
+      BinOp *
+        VarRef f
+        IntLit 2
+      VarRef a
+  Print (line 11)
+    BinOp /
+      VarRef f
+      IntLit 2
+== TAC ==
+a = 10
+b = 3
+f = 2.5
+t1 = b * 2
+t2 = a + t1
+print t2
+t3 = a - b
+t4 = t3 - 1
+print t4
+t5 = a + b
+t6 = t5 * 2
+print t6
+t7 = -a
+t8 = t7 * b
+print t8
+t9 = a % b
+print t9
+t10 = f * 2
+t11 = t10 + a
+print t11
+t12 = f / 2
+print t12

@@ -1,0 +1,78 @@
+== AST ==
+Program
+  VarDecl int i (line 2)
+    IntLit 0
+  VarDecl int sum (line 3)
+    IntLit 0
+  While (line 4)
+    BinOp <
+      VarRef i
+      IntLit 5
+    Block (line 4)
+      Assign i (line 5)
+        BinOp +
+          VarRef i
+          IntLit 1
+      Assign sum (line 6)
+        BinOp +
+          VarRef sum
+          VarRef i
+  Print (line 8)
+    VarRef sum
+  If (line 9)
+    BinOp >
+      VarRef sum
+      IntLit 10
+    If (line 10)
+      BinOp ==
+        VarRef i
+        IntLit 5
+      Print (line 11)
+        IntLit 1
+      Print (line 13)
+        IntLit 2
+    Print (line 15)
+      IntLit 3
+  If (line 16)
+    BinOp ==
+      VarRef sum
+      IntLit 15
+    Block (line 16)
+      Print (line 17)
+        VarRef i
+    Block (line 18)
+      Print (line 19)
+        IntLit 0
+== TAC ==
+i = 0
+sum = 0
+L1:
+t1 = i < 5
+ifFalse t1 goto L2
+t2 = i + 1
+i = t2
+t3 = sum + i
+sum = t3
+goto L1
+L2:
+print sum
+t4 = sum > 10
+ifFalse t4 goto L3
+t5 = i == 5
+ifFalse t5 goto L5
+print 1
+goto L6
+L5:
+print 2
+L6:
+goto L4
+L3:
+print 3
+L4:
+t6 = sum == 15
+ifFalse t6 goto L7
+print i
+goto L8
+L7:
+print 0
+L8:

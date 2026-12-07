@@ -1,0 +1,10 @@
+== AST ==
+Program
+  VarDecl bool b (line 3)
+    BinOp +
+      IntLit 5
+      FloatLit 3.2
+  Print (line 4)
+    VarRef b
+Semantic error at line 3: type mismatch: variable 'b' is declared bool but its initializer has type float
+Compilation failed: 1 error(s) [lexical: 0, syntax: 0, semantic: 1]

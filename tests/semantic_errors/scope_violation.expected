@@ -1,0 +1,18 @@
+== AST ==
+Program
+  VarDecl int out (line 3)
+    IntLit 1
+  Block (line 4)
+    VarDecl int secret (line 5)
+      IntLit 42
+    Print (line 6)
+      VarRef secret
+  Print (line 8)
+    VarRef secret
+  Assign out (line 9)
+    VarRef secret
+  Print (line 10)
+    VarRef out
+Semantic error at line 8: scope violation: variable 'secret' declared at line 5 in scope 1 is not visible in scope 0 (out of scope)
+Semantic error at line 9: scope violation: variable 'secret' declared at line 5 in scope 1 is not visible in scope 0 (out of scope)
+Compilation failed: 2 error(s) [lexical: 0, syntax: 0, semantic: 2]

@@ -1,0 +1,17 @@
+== AST ==
+Program
+  VarDecl int a (line 3)
+    IntLit 1
+  VarDecl int b (line 4)
+    IntLit 2
+  VarDecl bool c (line 5)
+    BinOp &&
+      VarRef a
+      VarRef b
+  Print (line 6)
+    BinOp ||
+      VarRef a
+      VarRef b
+Semantic error at line 5: invalid operand types for '&&' (logical operator requires bool operands, got int and int)
+Semantic error at line 6: invalid operand types for '||' (logical operator requires bool operands, got int and int)
+Compilation failed: 2 error(s) [lexical: 0, syntax: 0, semantic: 2]

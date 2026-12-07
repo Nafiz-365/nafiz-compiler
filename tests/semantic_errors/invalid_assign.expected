@@ -1,0 +1,13 @@
+== AST ==
+Program
+  VarDecl int a (line 2)
+    IntLit 1
+  VarDecl bool b (line 3)
+    BoolLit true
+  VarDecl int c (line 4)
+  Assign c (line 5)
+    VarRef b
+  Print (line 6)
+    VarRef c
+Semantic error at line 5: type mismatch: cannot assign a value of type bool to variable 'c' of type int
+Compilation failed: 1 error(s) [lexical: 0, syntax: 0, semantic: 1]
