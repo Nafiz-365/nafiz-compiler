@@ -1,7 +1,7 @@
 export const PLAYGROUND_PRESETS = {
-  showcase: {
-    label: "Functions, Structs & Arrays",
-    code: `# Nafiz-365: structs, functions, recursion, arrays, strings, type inference
+    showcase: {
+        label: "Functions, Structs & Arrays",
+        code: `# Nafiz-365: structs, functions, recursion, arrays, strings, type inference
 struct Point:
     x: int
     y: int
@@ -26,10 +26,10 @@ for i in 0..8:
 print("Fibonacci:", fibs)
 print("Greeting:", "Hello, " + "Nafiz-365!")
 `,
-  },
-  control: {
-    label: "Control Flow & Loops",
-    code: `# if / elif / else, while, for-range, break & continue
+    },
+    control: {
+        label: "Control Flow & Loops",
+        code: `# if / elif / else, while, for-range, break & continue
 let score = 85
 if score >= 90:
     print("Grade: A")
@@ -50,38 +50,38 @@ while i < 6:
 for ch in "Nafiz":
     print("char:", ch)
 `,
-  },
-  scope: {
-    label: "Scope Violation",
-    code: `# Semantic error: block-local variable used outside its block
+    },
+    scope: {
+        label: "Scope Violation",
+        code: `# Semantic error: block-local variable used outside its block
 let x = 10
 if true:
     let secret = 42
     print("inside:", secret)
 print(secret)
 `,
-  },
-  type_mismatch: {
-    label: "Type Mismatch",
-    code: `# Semantic errors: type checks + break outside loop
+    },
+    type_mismatch: {
+        label: "Type Mismatch",
+        code: `# Semantic errors: type checks + break outside loop
 let b: bool = 5 + 3.2
 let x = 10
 x = "hello"
 break
 `,
-  },
-  syntax: {
-    label: "Syntax Error",
-    code: `# Syntax error: missing ':' after if condition
+    },
+    syntax: {
+        label: "Syntax Error",
+        code: `# Syntax error: missing ':' after if condition
 if true
     print("oops")
 `,
-  },
-  lexical: {
-    label: "Lexical Error",
-    code: `# Lexical error: invalid character
+    },
+    lexical: {
+        label: "Lexical Error",
+        code: `# Lexical error: invalid character
 let x = 5$
 print(x)
 `,
-  },
+    },
 };
