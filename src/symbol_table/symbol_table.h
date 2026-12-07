@@ -1,5 +1,5 @@
 /*
- * symbol_table.h - Nested-scope symbol table for NKT v2.
+ * symbol_table.h - Nested-scope symbol table for Nafiz-365.
  *
  * Stores variables, functions, and struct definitions across nested scopes.
  * Closed scopes are retained (hidden) so out-of-scope variable references

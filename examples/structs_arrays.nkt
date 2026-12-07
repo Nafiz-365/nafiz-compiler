@@ -1,4 +1,4 @@
-# Structs, array mutation, and field mutation in NKT v2
+# Structs, array mutation, and field mutation in Nafiz-365
 
 struct Rect:
     w: int

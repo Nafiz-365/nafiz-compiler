@@ -1,5 +1,5 @@
 /*
- * bytecode.c - Compiles a semantically validated NKT v2 AST into stack-VM
+ * bytecode.c - Compiles a semantically validated Nafiz-365 AST into stack-VM
  *              bytecode and human-readable disassembly lines.
  */
 #include <stdio.h>

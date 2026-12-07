@@ -1,6 +1,6 @@
 /*
  * common.h - Shared type system, ErrorList, string utilities, and JSON helpers
- *            for the NKT v2 compiler & bytecode VM.
+ *            for the Nafiz-365 compiler & bytecode VM.
  */
 #ifndef COMMON_H
 #define COMMON_H
@@ -14,7 +14,7 @@
 extern int g_json_mode;
 
 /* ------------------------------------------------------------------ */
-/* NKT v2 Static Type System                                           */
+/* Nafiz-365 Static Type System                                           */
 /* ------------------------------------------------------------------ */
 typedef enum {
     TY_INT,

@@ -1,5 +1,5 @@
 /*
- * vm.c - Stack-based Bytecode VM for NKT v2.
+ * vm.c - Stack-based Bytecode VM for Nafiz-365.
  *
  * Includes runtime safety guards (division by zero, out-of-bounds index,
  * empty pop, max call depth, max instruction steps) and captures stdout

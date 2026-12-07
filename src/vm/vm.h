@@ -1,5 +1,5 @@
 /*
- * vm.h - Stack-based Bytecode Virtual Machine for NKT v2.
+ * vm.h - Stack-based Bytecode Virtual Machine for Nafiz-365.
  */
 #ifndef VM_H
 #define VM_H

@@ -1,5 +1,5 @@
 /*
- * semantic.c - Two-pass semantic analyzer & type inferrer for NKT v2.
+ * semantic.c - Two-pass semantic analyzer & type inferrer for Nafiz-365.
  *
  * Pass 1 (top-level): register struct definitions and function signatures
  *                     so mutual/forward references and recursion work.

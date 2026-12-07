@@ -1,5 +1,5 @@
 /*
- * ast.h - Abstract Syntax Tree (AST) for NKT v2.
+ * ast.h - Abstract Syntax Tree (AST) for Nafiz-365.
  */
 #ifndef AST_H
 #define AST_H

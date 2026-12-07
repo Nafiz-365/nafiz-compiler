@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Footer from "@/components/Footer";
 
 export const metadata = {
   title: "Documentation — Nafiz-365",
@@ -19,7 +20,8 @@ const TOC = [
 
 export default function DocsPage() {
   return (
-    <div className="docs-layout">
+    <>
+      <div className="docs-layout">
       <aside className="docs-sidebar">
         <p className="docs-sidebar-title">Nafiz-365 Docs</p>
         <nav className="docs-toc" aria-label="Documentation sections">
@@ -350,5 +352,7 @@ print(dot(u, v))`}</pre>
         </section>
       </article>
     </div>
+    <Footer />
+    </>
   );
 }

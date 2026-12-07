@@ -1,6 +1,6 @@
 /*
  * parser.c - Recursive-Descent statement parser + Pratt expression parser
- *            for NKT v2 (Python-style indentation, static types + inference,
+ *            for Nafiz-365 (Python-style indentation, static types + inference,
  *            functions, structs, arrays, for/while/if/elif/else).
  */
 #include <stdarg.h>

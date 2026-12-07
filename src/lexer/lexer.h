@@ -1,5 +1,5 @@
 /*
- * lexer.h - Indentation-aware lexer for NKT v2.
+ * lexer.h - Indentation-aware lexer for Nafiz-365.
  *
  * Emits Python-style TOK_INDENT, TOK_DEDENT, and TOK_NEWLINE tokens at
  * top-level / block boundaries while ignoring newlines inside (...) and [...].

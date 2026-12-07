@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Footer from "@/components/Footer";
 
 const HERO_SNIPPET = `# Nafiz-365 (.nkt) — structs, functions, arrays & inference
 struct Point:
@@ -27,7 +28,7 @@ export default function HomePage() {
         <div className="container hero-grid">
           <div>
             <span className="hero-eyebrow">
-              v2.0 &middot; Pure C Compiler + Stack Bytecode VM
+              Pure C Compiler &amp; Stack Bytecode VM
             </span>
             <h1>
               Clean syntax, static types,{" "}
@@ -169,10 +170,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <footer className="site-footer">
-        Nafiz-365 Programming Language &middot; C Compiler &amp; Bytecode VM
-        &middot; Next.js App Router
-      </footer>
+      <Footer />
     </main>
   );
 }

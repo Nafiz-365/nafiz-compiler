@@ -1,6 +1,6 @@
 /*
  * bytecode.h - Bytecode instruction set, program image, and compiler
- *              from validated NKT v2 AST to executable bytecode + disassembly.
+ *              from validated Nafiz-365 AST to executable bytecode + disassembly.
  */
 #ifndef BYTECODE_H
 #define BYTECODE_H

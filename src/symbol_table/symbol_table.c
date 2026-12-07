@@ -1,5 +1,5 @@
 /*
- * symbol_table.c - Implementation of nested-scope symbol table for NKT v2.
+ * symbol_table.c - Implementation of nested-scope symbol table for Nafiz-365.
  */
 #include <stdio.h>
 #include <stdlib.h>

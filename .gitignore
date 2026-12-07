@@ -1,8 +1,5 @@
-# C / Flex / Bison build artifacts
-lex.yy.c
-parser.tab.c
-parser.tab.h
-parser.output
+# C build artifacts
+build/
 *.o
 compiler
 compiler.exe

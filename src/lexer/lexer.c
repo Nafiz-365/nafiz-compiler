@@ -1,5 +1,5 @@
 /*
- * lexer.c - Hand-written indentation-aware lexer for NKT v2.
+ * lexer.c - Hand-written indentation-aware lexer for Nafiz-365.
  *
  * Handles:
  *  - Python-style indentation (INDENT / DEDENT / NEWLINE)

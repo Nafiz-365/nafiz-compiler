@@ -1,5 +1,5 @@
 /*
- * parser.h - Recursive-Descent + Pratt expression parser for NKT v2.
+ * parser.h - Recursive-Descent + Pratt expression parser for Nafiz-365.
  */
 #ifndef PARSER_H
 #define PARSER_H
