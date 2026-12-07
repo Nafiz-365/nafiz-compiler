@@ -140,6 +140,11 @@ python web/app.py        # http://127.0.0.1:5000   (override with PORT=…)
 
 Then open **http://127.0.0.1:5000**:
 
+> **Note:** production serving uses **gunicorn**, which is UNIX-only
+> (it imports `fcntl`). On Windows, use the Flask dev server above for
+> local work — gunicorn runs inside the Docker container / on Render /
+> Railway (Linux), exactly as the `Dockerfile` specifies.
+
 * **Left pane** — code editor with line numbers, a
   *Compile & Generate TAC* button (`Ctrl/Cmd+Enter` works too), and a
   dropdown of preset examples: *Valid Loop/If-Else*, *Lexical Error*,
@@ -192,7 +197,10 @@ Both platforms detect the `Dockerfile` automatically:
    the Dockerfile → *Settings → Port* (defaults to the `$PORT` env var).
 
 No build commands or start commands are needed — the image's `CMD`
-runs gunicorn on `$PORT`. Optional environment variables:
+runs gunicorn on `$PORT`. (gunicorn is UNIX-only, so it runs in the
+Linux container even when the machine that built the image is Windows.)
+
+Optional environment variables:
 
 | Variable | Default | Purpose |
 |----------|---------|---------|

@@ -22,9 +22,13 @@ LDFLAGS =
 ifeq ($(OS),Windows_NT)
 FLEX  ?= $(shell where flex  >NUL 2>&1 && echo flex  || echo win_flex)
 BISON ?= $(shell where bison >NUL 2>&1 && echo bison || echo win_bison)
+PYTHON ?= python
 else
 FLEX  ?= flex
 BISON ?= bison
+# Debian/Ubuntu ship `python3` only; override with PYTHON=python if yours
+# is called `python`.
+PYTHON ?= python3
 endif
 
 # Windows linkers produce .exe
@@ -92,8 +96,8 @@ src/codegen/tac.o: src/codegen/tac.c src/codegen/tac.h src/ast/ast.h \
 # Part 1: compiler tests (human output diff + --json shape checks)
 # Part 2: Flask API tests (web backend, uses Flask's test client)
 test: $(TARGET)
-	python tests/run_tests.py "$(CURDIR)/$(TARGET)"
-	python tests/test_api.py "$(CURDIR)/$(TARGET)"
+	$(PYTHON) tests/run_tests.py "$(CURDIR)/$(TARGET)"
+	$(PYTHON) tests/test_api.py "$(CURDIR)/$(TARGET)"
 
 # Part 3: frontend test (needs Node; runs app.js against a DOM shim)
 test-ui:
@@ -101,7 +105,7 @@ test-ui:
 
 # --- browser IDE (Flask dev server) --------------------------------
 web: $(TARGET)
-	python web/app.py
+	$(PYTHON) web/app.py
 
 # --- housekeeping --------------------------------------------------
 clean:
