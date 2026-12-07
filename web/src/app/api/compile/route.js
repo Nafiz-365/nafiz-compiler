@@ -8,6 +8,9 @@ import { compileAndRunNafiz365 } from "@/lib/nafizEngine";
 
 export const runtime = "nodejs";
 
+const MAX_CODE_BYTES = 100 * 1024;
+let cachedCompilerBin; // undefined = unchecked, string = found, null = absent
+
 function errorPayload(message, status = 500) {
   return NextResponse.json(
     {
@@ -22,9 +25,17 @@ function errorPayload(message, status = 500) {
   );
 }
 
-function resolveCompilerBinary() {
+async function getNativeBinary() {
+  if (cachedCompilerBin !== undefined) return cachedCompilerBin;
   const binName = process.platform === "win32" ? "compiler.exe" : "compiler";
-  return path.resolve(process.cwd(), "..", binName);
+  const candidate = path.resolve(process.cwd(), "..", binName);
+  try {
+    await fs.access(candidate);
+    cachedCompilerBin = candidate;
+  } catch {
+    cachedCompilerBin = null;
+  }
+  return cachedCompilerBin;
 }
 
 function runCompilerJson(binaryPath, sourcePath) {
@@ -39,7 +50,7 @@ function runCompilerJson(binaryPath, sourcePath) {
           return;
         }
         if (stdout && stdout.trim().length > 0) {
-          resolve({ stdout, stderr });
+          resolve(stdout);
           return;
         }
         reject(
@@ -64,7 +75,10 @@ export async function POST(request) {
     return errorPayload("Request body must include a string 'code' field.", 400);
   }
 
-  // 1. Optional remote compiler backend if configured
+  if (Buffer.byteLength(body.code, "utf8") > MAX_CODE_BYTES) {
+    return errorPayload("Source code exceeds 100 KB limit.", 413);
+  }
+
   const remoteBase = process.env.COMPILER_API_URL?.trim().replace(/\/+$/, "");
   if (remoteBase) {
     try {
@@ -77,8 +91,7 @@ export async function POST(request) {
         signal: controller.signal,
       });
       clearTimeout(timer);
-      const data = await resp.json();
-      return NextResponse.json(data, { status: resp.status });
+      return NextResponse.json(await resp.json(), { status: resp.status });
     } catch (err) {
       return errorPayload(
         err instanceof Error
@@ -89,20 +102,9 @@ export async function POST(request) {
     }
   }
 
-  // 2. Native C compiler binary when available (local dev / Railway)
-  const compilerBin = resolveCompilerBinary();
-  let hasNativeBinary = false;
-  try {
-    await fs.access(compilerBin);
-    hasNativeBinary = true;
-  } catch {
-    hasNativeBinary = false;
-  }
-
-  if (!hasNativeBinary) {
-    // 3. Serverless JS fallback for Vercel deployments (zero .env, zero external backend)
-    const result = compileAndRunNafiz365(body.code);
-    return NextResponse.json(result, { status: 200 });
+  const compilerBin = await getNativeBinary();
+  if (!compilerBin) {
+    return NextResponse.json(compileAndRunNafiz365(body.code), { status: 200 });
   }
 
   const tmpFile = path.join(
@@ -112,9 +114,8 @@ export async function POST(request) {
 
   try {
     await fs.writeFile(tmpFile, body.code, "utf8");
-    const { stdout } = await runCompilerJson(compilerBin, tmpFile);
-    const result = JSON.parse(stdout);
-    return NextResponse.json(result, { status: 200 });
+    const stdout = await runCompilerJson(compilerBin, tmpFile);
+    return NextResponse.json(JSON.parse(stdout), { status: 200 });
   } catch (err) {
     return errorPayload(
       err instanceof Error ? err.message : "Compilation failed.",

@@ -8,7 +8,7 @@
 # ------------------------------------------------------------------
 
 CC      = gcc
-CFLAGS  = -Wall -Wextra -std=gnu99 -g -Isrc -I.
+CFLAGS  = -Wall -Wextra -O2 -std=gnu99 -Isrc -I.
 LDFLAGS =
 
 ifeq ($(OS),Windows_NT)

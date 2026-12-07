@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PLAYGROUND_PRESETS as PRESETS } from "@/lib/presets";
 
 function renderBytecodeTokens(line) {
@@ -30,11 +30,12 @@ export default function PlaygroundPage() {
 
   const textareaRef = useRef(null);
   const gutterRef = useRef(null);
+  const abortRef = useRef(null);
 
-  const lineCount = code.split("\n").length;
-  const lineNumbers = Array.from({ length: lineCount }, (_, i) => i + 1).join(
-    "\n"
-  );
+  const lineNumbers = useMemo(() => {
+    const count = code.split("\n").length;
+    return Array.from({ length: count }, (_, i) => i + 1).join("\n");
+  }, [code]);
 
   const syncScroll = useCallback(() => {
     if (gutterRef.current && textareaRef.current) {
@@ -43,6 +44,10 @@ export default function PlaygroundPage() {
   }, []);
 
   const compileAndRun = useCallback(async (sourceText) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setCompiling(true);
     setStatus({ kind: "busy", text: "running..." });
 
@@ -52,9 +57,11 @@ export default function PlaygroundPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code: sourceText }),
+        signal: controller.signal,
       });
       data = await resp.json();
     } catch (err) {
+      if (err?.name === "AbortError") return;
       data = {
         success: false,
         errors: [
@@ -72,7 +79,9 @@ export default function PlaygroundPage() {
       };
     }
 
-    setCompiling(false);
+    if (abortRef.current === controller) {
+      setCompiling(false);
+    }
     setResult(data);
 
     const errors = Array.isArray(data.errors) ? data.errors : [];
@@ -94,6 +103,7 @@ export default function PlaygroundPage() {
 
   useEffect(() => {
     compileAndRun(PRESETS.showcase.code);
+    return () => abortRef.current?.abort();
   }, [compileAndRun]);
 
   const handlePresetChange = (e) => {

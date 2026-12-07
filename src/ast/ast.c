@@ -377,15 +377,6 @@ void ast_format_tree(Node *root, StrBuf *sb)
     print_node(root, 0, sb);
 }
 
-void ast_print_tree(Node *root)
-{
-    StrBuf sb;
-    sb_init(&sb);
-    ast_format_tree(root, &sb);
-    fputs(sb.data, stdout);
-    sb_free(&sb);
-}
-
 void ast_free(Node *n)
 {
     int i;

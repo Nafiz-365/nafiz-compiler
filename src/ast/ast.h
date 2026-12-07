@@ -124,7 +124,6 @@ Node *ast_range(Node *start, Node *end, int line);
 
 const char *op_to_string(OpKind op);
 void ast_format_tree(Node *root, StrBuf *sb);
-void ast_print_tree(Node *root);
 void ast_free(Node *root);
 
 #endif /* AST_H */

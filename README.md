@@ -90,12 +90,12 @@ nafiz-compiler/
 ├── web/                                Next.js 15 App Router website & Playground IDE
 │   ├── package.json                    Next.js ^15.3.0, React ^19.0.0
 │   ├── jsconfig.json                   `@/*` -> `./src/*` path alias
-│   ├── next.config.mjs                 Next.js configuration
+│   ├── next.config.mjs                 Next.js config (compression + strict mode)
 │   └── src/
 │       ├── app/page.js                 Home landing page (/)
 │       ├── app/docs/page.js            Language & compiler reference (/docs)
 │       ├── app/playground/page.js      Split-pane Playground IDE (/playground)
-│       ├── app/api/compile/route.js    POST /api/compile handler (spawns compiler --json)
+│       ├── app/api/compile/route.js    POST /api/compile handler (native C binary + Vercel JS fallback)
 │       ├── app/layout.js / globals.css Root layout & dark developer theme
 │       ├── components/Navbar.js        Top navigation bar
 │       ├── components/Footer.js        Shared page footer
@@ -113,7 +113,7 @@ nafiz-compiler/
 │   ├── semantic_errors/                Scope violations, type mismatches, invalid break/return
 │   └── runtime_errors/                 Out-of-bounds indexing & runtime traps
 ├── docs/CFG.md                         Formal EBNF grammar & operator precedence
-├── Makefile                            Build (`build/`), test, web, and clean targets
+├── Makefile                            Optimized `-O2` build (`build/`), test, web, and clean targets
 ├── nixpacks.toml                       Docker-free Railway deployment config
 └── .gitignore
 ```
@@ -210,9 +210,10 @@ See [docs/CFG.md](docs/CFG.md) for the formal EBNF grammar.
 - **Pages:**
   - `/` — Landing overview, sample code card, feature highlights, and 5-stage pipeline overview.
   - `/docs` — Full language documentation with sticky table-of-contents sidebar.
-  - `/playground` — Interactive split-pane `.nkt` editor (`Tab` inserts 4 spaces, `Ctrl+Enter` compiles & runs) with **Output**, **Bytecode**, **AST**, **Symbol Table**, and **Errors** tabs.
+  - `/playground` — Interactive split-pane `.nkt` editor (`Tab` inserts 4 spaces, `Ctrl+Enter` compiles & runs, `AbortController` cancels stale requests) with **Output**, **Bytecode**, **AST**, **Symbol Table**, and **Errors** tabs.
 - **API Route (`POST /api/compile`):**
-  - Accepts `{ "code": "..." }`, writes a temporary `.nkt` file in `os.tmpdir()`, runs `../compiler --json <tmpFile>` (or `../compiler.exe` on Windows) via `child_process.execFile` with a **5-second timeout** and `2 MB` stdout buffer, deletes the temp file in `finally`, and returns the parsed JSON response.
+  - Validates `{ "code": "..." }` and enforces a **100 KB** source limit (`413` if exceeded).
+  - Routes execution cleanly: optional `COMPILER_API_URL` proxy → cached native `../compiler` (or `../compiler.exe` on Windows) in `os.tmpdir()` with a **5-second timeout** and `2 MB` stdout buffer → automatic `nafizEngine.js` serverless fallback on Vercel.
 
 ---
 
