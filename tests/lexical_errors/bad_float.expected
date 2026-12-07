@@ -1,8 +1,0 @@
-Lexical error at line 4: invalid character '.'
-== AST ==
-Program
-  VarDecl int i (line 4)
-    IntLit 5
-  Print (line 5)
-    VarRef i
-Compilation failed: 1 error(s) [lexical: 1, syntax: 0, semantic: 0]

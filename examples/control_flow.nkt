@@ -1,0 +1,22 @@
+# Control flow: if/elif/else, while, for-range, for-array, break, continue
+
+let score = 85
+if score >= 90:
+    print("A")
+elif score >= 80:
+    print("B")
+else:
+    print("C")
+
+let i = 0
+while i < 5:
+    i = i + 1
+    if i == 2:
+        continue
+    if i == 4:
+        break
+    print("while:", i)
+
+let words = ["nkt", "lang"]
+for w in words:
+    print("word:", w, len(w))

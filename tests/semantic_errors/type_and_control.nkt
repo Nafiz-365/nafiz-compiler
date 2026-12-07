@@ -1,0 +1,4 @@
+let b: bool = 5 + 3.2
+let x = 10
+x = "hello"
+break

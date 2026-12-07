@@ -1,0 +1,14 @@
+# Structs, array mutation, and field mutation in NKT v2
+
+struct Rect:
+    w: int
+    h: int
+
+fn area(r: Rect) -> int:
+    return r.w * r.h
+
+let rects = [Rect(2, 5), Rect(3, 4)]
+rects[0].w = 10
+
+for r in rects:
+    print("area =", area(r))

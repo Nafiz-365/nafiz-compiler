@@ -1,0 +1,2 @@
+Syntax error at line 1: expected ':' before indented block, got newline
+Compilation/Execution failed: 1 error(s) [lexical: 0, syntax: 1, semantic: 0, runtime: 0]

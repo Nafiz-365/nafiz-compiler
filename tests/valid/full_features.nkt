@@ -1,0 +1,23 @@
+# Valid: functions, recursion, strings, arrays, structs, loops
+struct Vec2:
+    x: int
+    y: int
+
+fn fact(n: int) -> int:
+    if n <= 1:
+        return 1
+    return n * fact(n - 1)
+
+let v = Vec2(2, 3)
+v.x = v.x + 5
+print(v.x, v.y)
+print("fact(5) =", fact(5))
+
+let items = [10, 20, 30]
+push(items, 40)
+let sum = 0
+for x in items:
+    if x == 20:
+        continue
+    sum = sum + x
+print("sum =", sum)

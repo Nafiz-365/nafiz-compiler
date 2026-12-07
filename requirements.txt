@@ -1,4 +1,0 @@
-# Python dependencies for the MiniLang Web IDE backend.
-# The compiler itself is plain C and needs no Python packages.
-flask>=3.0
-gunicorn>=21.0

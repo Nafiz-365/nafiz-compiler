@@ -1,20 +1,16 @@
-# build artifacts
-compiler
-compiler.exe
-*.o
-
-# flex / bison generated sources
+# C / Flex / Bison build artifacts
 lex.yy.c
 parser.tab.c
 parser.tab.h
 parser.output
+*.o
+compiler
+compiler.exe
 
-# python
-__pycache__/
-*.pyc
-.venv/
-venv/
+# Next.js frontend
+web/node_modules/
+web/.next/
 
-# editor / OS noise
+# Editor / OS files
 *.swp
 .DS_Store

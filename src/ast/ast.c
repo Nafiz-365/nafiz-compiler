@@ -1,34 +1,14 @@
 /*
- * ast.c - AST constructors, the indented tree printer, and the destructor.
- *
- * Design notes (viva-friendly):
- *  - Every constructor is 3-8 lines: allocate, fill fields, return.
- *  - Statement lists (PROGRAM/BLOCK) grow dynamically (doubling capacity).
- *  - The printer is a single recursive function; indentation = 2 spaces
- *    per depth level, so the output is stable and easy to diff in tests.
+ * ast.c - AST constructors, indented tree printer, and recursive free.
  */
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
-#include "ast.h"
-
-/* ------------------------------------------------------------------ */
-/* Small helpers                                                       */
-/* ------------------------------------------------------------------ */
-
-char *xstrdup(const char *s)
-{
-    size_t n = strlen(s) + 1;
-    char *p = (char *)malloc(n);
-    if (p)
-        memcpy(p, s, n);
-    return p;
-}
+#include "ast/ast.h"
 
 Node *ast_new(NodeKind kind, int line)
 {
-    Node *n = (Node *)calloc(1, sizeof(Node));   /* zero-initialised */
+    Node *n = (Node *)calloc(1, sizeof(Node));
     if (!n) {
         fprintf(stderr, "fatal: out of memory\n");
         exit(1);
@@ -38,71 +18,70 @@ Node *ast_new(NodeKind kind, int line)
     return n;
 }
 
-/* Append `stmt` to a list node (PROGRAM or BLOCK shell).  NULL statements
- * produced by parser error recovery are silently ignored. */
-void ast_add_stmt(Node *list, Node *stmt)
+void ast_push_item(Node *parent, Node *child)
 {
-    if (!list || !stmt)
+    if (!parent || !child)
         return;
-    if (list->stmt_count == list->stmt_cap) {
-        list->stmt_cap = list->stmt_cap ? list->stmt_cap * 2 : 4;
-        list->stmts = (Node **)realloc(list->stmts,
-                                       sizeof(Node *) * list->stmt_cap);
-        if (!list->stmts) {
+    if (parent->item_count == parent->item_cap) {
+        parent->item_cap = parent->item_cap ? parent->item_cap * 2 : 4;
+        parent->items = (Node **)realloc(parent->items,
+                                         sizeof(Node *) * parent->item_cap);
+        if (!parent->items) {
             fprintf(stderr, "fatal: out of memory\n");
             exit(1);
         }
     }
-    list->stmts[list->stmt_count++] = stmt;
+    parent->items[parent->item_count++] = child;
 }
 
-/*
- * Convert the temporary statement-list shell into a real node of the
- * requested kind (NODE_PROGRAM for the root, NODE_BLOCK for `{ ... }`).
- * The children array is *moved* into the new node; the shell is freed.
- */
-Node *ast_list_to_node(Node *list, NodeKind kind, int line)
+void ast_push_param(Node *decl, const char *name, Type *type)
 {
-    Node *n = ast_new(kind, line);
-    if (list) {
-        n->stmts     = list->stmts;
-        n->stmt_count = list->stmt_count;
-        n->stmt_cap  = list->stmt_cap;
-        list->stmts     = NULL;   /* ownership transferred */
-        list->stmt_count = 0;
-        list->stmt_cap  = 0;
-        free(list);
+    if (!decl)
+        return;
+    if (decl->param_count == decl->param_cap) {
+        decl->param_cap = decl->param_cap ? decl->param_cap * 2 : 4;
+        decl->params = (FieldParam *)realloc(decl->params,
+                                             sizeof(FieldParam) * decl->param_cap);
+        if (!decl->params) {
+            fprintf(stderr, "fatal: out of memory\n");
+            exit(1);
+        }
     }
-    return n;
+    decl->params[decl->param_count].name = xstrdup(name);
+    decl->params[decl->param_count].type = type;
+    decl->param_count++;
 }
 
-/* ------------------------------------------------------------------ */
-/* Constructors                                                        */
-/* ------------------------------------------------------------------ */
-
-Node *ast_var_decl(Type type, char *name, Node *init, int line)
+Node *ast_var_decl(const char *name, Type *decl_type, Node *init, int line)
 {
     Node *n = ast_new(NODE_VAR_DECL, line);
-    n->type = type;
-    n->name = name;      /* owned */
+    n->name = xstrdup(name);
+    n->decl_type = decl_type;
     n->init = init;
     return n;
 }
 
-Node *ast_assign(char *name, Node *value, int line)
+Node *ast_assign(Node *target, Node *value, int line)
 {
     Node *n = ast_new(NODE_ASSIGN, line);
-    n->name  = name;     /* owned */
+    n->target = target;
     n->value = value;
+    return n;
+}
+
+Node *ast_expr_stmt(Node *expr, int line)
+{
+    Node *n = ast_new(NODE_EXPR_STMT, line);
+    n->value = expr;
     return n;
 }
 
 Node *ast_if(Node *cond, Node *then_b, Node *else_b, int line)
 {
     Node *n = ast_new(NODE_IF, line);
-    n->cond   = cond;
+    n->cond = cond;
     n->then_b = then_b;
-    n->else_b = else_b;  /* NULL when there is no else branch */
+    n->else_b = else_b;
     return n;
 }
 
@@ -114,34 +93,35 @@ Node *ast_while(Node *cond, Node *body, int line)
     return n;
 }
 
-Node *ast_print(Node *expr, int line)
+Node *ast_for(const char *var_name, Node *iter, Node *body, int line)
 {
-    Node *n = ast_new(NODE_PRINT, line);
-    n->value = expr;
+    Node *n = ast_new(NODE_FOR, line);
+    n->name = xstrdup(var_name);
+    n->iter = iter;
+    n->body = body;
     return n;
 }
 
-Node *ast_binop(OpKind op, Node *left, Node *right, int line)
+Node *ast_return(Node *value, int line)
 {
-    Node *n = ast_new(NODE_BINOP, line);
-    n->op    = op;
-    n->left  = left;
-    n->right = right;
+    Node *n = ast_new(NODE_RETURN, line);
+    n->value = value;
     return n;
 }
 
-Node *ast_unop(OpKind op, Node *operand, int line)
+Node *ast_fn_decl(const char *name, Type *ret_type, Node *body, int line)
 {
-    Node *n = ast_new(NODE_UNOP, line);
-    n->op   = op;
-    n->left = operand;   /* unary node stores its operand in `left` */
+    Node *n = ast_new(NODE_FN_DECL, line);
+    n->name = xstrdup(name);
+    n->ret_type = ret_type;
+    n->body = body;
     return n;
 }
 
-Node *ast_var_ref(char *name, int line)
+Node *ast_struct_decl(const char *name, int line)
 {
-    Node *n = ast_new(NODE_VAR_REF, line);
-    n->name = name;      /* owned */
+    Node *n = ast_new(NODE_STRUCT_DECL, line);
+    n->name = xstrdup(name);
     return n;
 }
 
@@ -166,18 +146,71 @@ Node *ast_bool_lit(bool v, int line)
     return n;
 }
 
-/* ------------------------------------------------------------------ */
-/* String helpers (shared with semantic.c and tac.c)                   */
-/* ------------------------------------------------------------------ */
-
-const char *type_to_string(Type t)
+Node *ast_str_lit(const char *s, int line)
 {
-    switch (t) {
-    case TYPE_INT:   return "int";
-    case TYPE_FLOAT: return "float";
-    case TYPE_BOOL:  return "bool";
-    default:         return "<error>";
-    }
+    Node *n = ast_new(NODE_STR_LIT, line);
+    n->str_val = xstrdup(s ? s : "");
+    return n;
+}
+
+Node *ast_array_lit(int line)
+{
+    return ast_new(NODE_ARRAY_LIT, line);
+}
+
+Node *ast_var_ref(const char *name, int line)
+{
+    Node *n = ast_new(NODE_VAR_REF, line);
+    n->name = xstrdup(name);
+    return n;
+}
+
+Node *ast_binop(OpKind op, Node *left, Node *right, int line)
+{
+    Node *n = ast_new(NODE_BINOP, line);
+    n->op = op;
+    n->left = left;
+    n->right = right;
+    return n;
+}
+
+Node *ast_unop(OpKind op, Node *operand, int line)
+{
+    Node *n = ast_new(NODE_UNOP, line);
+    n->op = op;
+    n->left = operand;
+    return n;
+}
+
+Node *ast_call(const char *name, int line)
+{
+    Node *n = ast_new(NODE_CALL, line);
+    n->name = xstrdup(name);
+    return n;
+}
+
+Node *ast_index(Node *target, Node *index, int line)
+{
+    Node *n = ast_new(NODE_INDEX, line);
+    n->left = target;
+    n->right = index;
+    return n;
+}
+
+Node *ast_field(Node *target, const char *field_name, int line)
+{
+    Node *n = ast_new(NODE_FIELD, line);
+    n->left = target;
+    n->name = xstrdup(field_name);
+    return n;
+}
+
+Node *ast_range(Node *start, Node *end, int line)
+{
+    Node *n = ast_new(NODE_RANGE, line);
+    n->left = start;
+    n->right = end;
+    return n;
 }
 
 const char *op_to_string(OpKind op)
@@ -194,101 +227,147 @@ const char *op_to_string(OpKind op)
     case OP_GE:  return ">=";
     case OP_EQ:  return "==";
     case OP_NE:  return "!=";
-    case OP_AND: return "&&";
-    case OP_OR:  return "||";
-    case OP_NOT: return "!";
+    case OP_AND: return "and";
+    case OP_OR:  return "or";
+    case OP_NOT: return "not";
     case OP_NEG: return "-";
-    default:     return "?";
     }
+    return "?";
 }
 
-/* ------------------------------------------------------------------ */
-/* Indented tree printer                                               */
-/*                                                                     */
-/* The recursive worker appends text to a StrBuf; ast_format_tree()    */
-/* exposes that directly (used by --json) and ast_print_tree() wraps   */
-/* it for the human-readable CLI output.                               */
-/* ------------------------------------------------------------------ */
+static void indent_sb(StrBuf *sb, int depth)
+{
+    int i;
+    for (i = 0; i < depth; i++)
+        sb_append(sb, "  ");
+}
 
-/* One recursive worker: print the node's label at `depth`, then recurse
- * into whichever children that kind owns. */
 static void print_node(Node *n, int depth, StrBuf *sb)
 {
     int i;
-
     if (!n)
         return;
 
-    for (i = 0; i < depth; i++)
-        sb_append(sb, "  ");
+    indent_sb(sb, depth);
 
     switch (n->kind) {
     case NODE_PROGRAM:
         sb_append(sb, "Program\n");
-        for (i = 0; i < n->stmt_count; i++)
-            print_node(n->stmts[i], depth + 1, sb);
+        for (i = 0; i < n->item_count; i++)
+            print_node(n->items[i], depth + 1, sb);
         break;
-
     case NODE_BLOCK:
         sb_appendf(sb, "Block (line %d)\n", n->line);
-        for (i = 0; i < n->stmt_count; i++)
-            print_node(n->stmts[i], depth + 1, sb);
+        for (i = 0; i < n->item_count; i++)
+            print_node(n->items[i], depth + 1, sb);
         break;
-
     case NODE_VAR_DECL:
-        sb_appendf(sb, "VarDecl %s %s (line %d)\n",
-                   type_to_string(n->type), n->name, n->line);
-        print_node(n->init, depth + 1, sb);   /* prints nothing when NULL */
+        sb_appendf(sb, "Let %s : %s (line %d)\n",
+                   n->name,
+                   n->decl_type ? type_to_string(n->decl_type) : "<inferred>",
+                   n->line);
+        print_node(n->init, depth + 1, sb);
         break;
-
     case NODE_ASSIGN:
-        sb_appendf(sb, "Assign %s (line %d)\n", n->name, n->line);
+        sb_appendf(sb, "Assign (line %d)\n", n->line);
+        print_node(n->target, depth + 1, sb);
         print_node(n->value, depth + 1, sb);
         break;
-
+    case NODE_EXPR_STMT:
+        sb_appendf(sb, "ExprStmt (line %d)\n", n->line);
+        print_node(n->value, depth + 1, sb);
+        break;
     case NODE_IF:
         sb_appendf(sb, "If (line %d)\n", n->line);
-        print_node(n->cond,   depth + 1, sb);   /* 1st child: condition */
-        print_node(n->then_b, depth + 1, sb);   /* 2nd child: then-part  */
-        print_node(n->else_b, depth + 1, sb);   /* 3rd child: else-part  */
+        print_node(n->cond, depth + 1, sb);
+        print_node(n->then_b, depth + 1, sb);
+        print_node(n->else_b, depth + 1, sb);
         break;
-
     case NODE_WHILE:
         sb_appendf(sb, "While (line %d)\n", n->line);
         print_node(n->cond, depth + 1, sb);
         print_node(n->body, depth + 1, sb);
         break;
-
-    case NODE_PRINT:
-        sb_appendf(sb, "Print (line %d)\n", n->line);
+    case NODE_FOR:
+        sb_appendf(sb, "For %s (line %d)\n", n->name, n->line);
+        print_node(n->iter, depth + 1, sb);
+        print_node(n->body, depth + 1, sb);
+        break;
+    case NODE_BREAK:
+        sb_appendf(sb, "Break (line %d)\n", n->line);
+        break;
+    case NODE_CONTINUE:
+        sb_appendf(sb, "Continue (line %d)\n", n->line);
+        break;
+    case NODE_RETURN:
+        sb_appendf(sb, "Return (line %d)\n", n->line);
         print_node(n->value, depth + 1, sb);
         break;
-
+    case NODE_FN_DECL:
+        sb_appendf(sb, "Fn %s(", n->name);
+        for (i = 0; i < n->param_count; i++) {
+            sb_appendf(sb, "%s%s: %s", i ? ", " : "",
+                       n->params[i].name, type_to_string(n->params[i].type));
+        }
+        sb_appendf(sb, ") -> %s (line %d)\n",
+                   type_to_string(n->ret_type), n->line);
+        print_node(n->body, depth + 1, sb);
+        break;
+    case NODE_STRUCT_DECL:
+        sb_appendf(sb, "Struct %s (line %d)\n", n->name, n->line);
+        for (i = 0; i < n->param_count; i++) {
+            indent_sb(sb, depth + 1);
+            sb_appendf(sb, "Field %s: %s\n",
+                       n->params[i].name, type_to_string(n->params[i].type));
+        }
+        break;
+    case NODE_INT_LIT:
+        sb_appendf(sb, "IntLit %ld\n", n->int_val);
+        break;
+    case NODE_FLOAT_LIT:
+        sb_appendf(sb, "FloatLit %g\n", n->float_val);
+        break;
+    case NODE_BOOL_LIT:
+        sb_appendf(sb, "BoolLit %s\n", n->bool_val ? "true" : "false");
+        break;
+    case NODE_STR_LIT:
+        sb_appendf(sb, "StrLit \"%s\"\n", n->str_val);
+        break;
+    case NODE_ARRAY_LIT:
+        sb_appendf(sb, "ArrayLit [%d]\n", n->item_count);
+        for (i = 0; i < n->item_count; i++)
+            print_node(n->items[i], depth + 1, sb);
+        break;
+    case NODE_VAR_REF:
+        sb_appendf(sb, "VarRef %s\n", n->name);
+        break;
     case NODE_BINOP:
         sb_appendf(sb, "BinOp %s\n", op_to_string(n->op));
-        print_node(n->left,  depth + 1, sb);
+        print_node(n->left, depth + 1, sb);
         print_node(n->right, depth + 1, sb);
         break;
-
     case NODE_UNOP:
         sb_appendf(sb, "UnOp %s\n", op_to_string(n->op));
         print_node(n->left, depth + 1, sb);
         break;
-
-    case NODE_VAR_REF:
-        sb_appendf(sb, "VarRef %s\n", n->name);
+    case NODE_CALL:
+        sb_appendf(sb, "Call %s(%d args)\n", n->name, n->item_count);
+        for (i = 0; i < n->item_count; i++)
+            print_node(n->items[i], depth + 1, sb);
         break;
-
-    case NODE_INT_LIT:
-        sb_appendf(sb, "IntLit %ld\n", n->int_val);
+    case NODE_INDEX:
+        sb_append(sb, "Index\n");
+        print_node(n->left, depth + 1, sb);
+        print_node(n->right, depth + 1, sb);
         break;
-
-    case NODE_FLOAT_LIT:
-        sb_appendf(sb, "FloatLit %g\n", n->float_val);
+    case NODE_FIELD:
+        sb_appendf(sb, "Field .%s\n", n->name);
+        print_node(n->left, depth + 1, sb);
         break;
-
-    case NODE_BOOL_LIT:
-        sb_appendf(sb, "BoolLit %s\n", n->bool_val ? "true" : "false");
+    case NODE_RANGE:
+        sb_append(sb, "Range ..\n");
+        print_node(n->left, depth + 1, sb);
+        print_node(n->right, depth + 1, sb);
         break;
     }
 }
@@ -307,28 +386,28 @@ void ast_print_tree(Node *root)
     sb_free(&sb);
 }
 
-/* ------------------------------------------------------------------ */
-/* Destructor                                                          */
-/* ------------------------------------------------------------------ */
-
 void ast_free(Node *n)
 {
     int i;
-
     if (!n)
         return;
-
-    free(n->name);                     /* NULL-safe */
+    free(n->name);
+    free(n->str_val);
     ast_free(n->init);
+    ast_free(n->target);
     ast_free(n->value);
     ast_free(n->cond);
     ast_free(n->then_b);
     ast_free(n->else_b);
     ast_free(n->body);
+    ast_free(n->iter);
     ast_free(n->left);
     ast_free(n->right);
-    for (i = 0; i < n->stmt_count; i++)
-        ast_free(n->stmts[i]);
-    free(n->stmts);
+    for (i = 0; i < n->item_count; i++)
+        ast_free(n->items[i]);
+    free(n->items);
+    for (i = 0; i < n->param_count; i++)
+        free(n->params[i].name);
+    free(n->params);
     free(n);
 }

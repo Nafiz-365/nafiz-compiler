@@ -1,0 +1,4 @@
+Semantic error at line 1: type mismatch: 'b' is declared bool but initializer has type float
+Semantic error at line 3: type mismatch in assignment: cannot assign str to int
+Semantic error at line 4: 'break' used outside of a loop
+Compilation/Execution failed: 3 error(s) [lexical: 0, syntax: 0, semantic: 3, runtime: 0]

@@ -1,0 +1,19 @@
+# Valid: if/elif/else, while, for-range, break, short-circuit logic
+let x = 15
+if x > 20:
+    print("big")
+elif x > 10 and true:
+    print("med")
+else:
+    print("small")
+
+let i = 0
+while i < 10:
+    if i == 3:
+        break
+    i = i + 1
+print("stopped at", i)
+
+let s = "abc"
+for ch in s:
+    print(ch)
