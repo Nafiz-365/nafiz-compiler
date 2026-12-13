@@ -1,2 +1,3 @@
-Semantic error at line 4: scope violation: variable 'secret' declared at line 3 in scope 1 is not visible in scope 0 (out of scope)
-Compilation/Execution failed: 1 error(s) [lexical: 0, syntax: 0, semantic: 1, runtime: 0]
+Semantic error at line 5: scope violation: variable 'x' was declared in scope 1 and is not visible in scope 0
+Semantic error at line 5: 'print' received an invalid expression
+Compilation failed: 2 error(s) [lexical: 0, syntax: 0, semantic: 2]

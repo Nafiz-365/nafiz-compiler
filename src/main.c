@@ -1,9 +1,9 @@
 /*
- * main.c - CLI driver for the Nafiz-365 (.nkt) compiler & Bytecode VM.
+ * main.c - CLI driver for the mini-language compiler front-end.
  *
  * Usage:
- *   ./compiler <file.nkt>           compile and execute (prints program output)
- *   ./compiler --emit <file.nkt>    print AST, Bytecode, and program output
+ *   ./compiler <file.nkt>           parse and generate TAC
+ *   ./compiler --emit <file.nkt>    print AST and TAC
  *   ./compiler --json <file.nkt>    emit structured JSON for the Web IDE:
  *       {
  *         "success":      bool,
@@ -19,12 +19,11 @@
 #include <string.h>
 
 #include "ast/ast.h"
-#include "codegen/bytecode.h"
+#include "codegen/tac.h"
 #include "common.h"
 #include "lexer/lexer.h"
 #include "parser/parser.h"
 #include "semantic/semantic.h"
-#include "vm/vm.h"
 
 static char *read_entire_file(const char *path)
 {
@@ -52,7 +51,7 @@ static char *read_entire_file(const char *path)
 }
 
 static void emit_json(int success, const char *ast_text,
-                      const BytecodeProgram *prog, const char *output_text)
+                      const TACProgram *prog, const char *output_text)
 {
     StrBuf sb;
     int i, n;
@@ -103,7 +102,7 @@ static void emit_json(int success, const char *ast_text,
         sb_append(&sb, "  ],\n");
     }
 
-    /* tac / bytecode disassembly */
+    /* TAC instructions */
     n = prog ? prog->disasm.count : 0;
     if (n == 0) {
         sb_append(&sb, "  \"tac\": [],\n");
@@ -134,10 +133,9 @@ int main(int argc, char **argv)
     int emit_mode = 0;
     int i;
     char *source;
-    TokenList tokens;
     Node *ast = NULL;
-    StrBuf ast_sb, vm_out;
-    BytecodeProgram prog;
+    StrBuf ast_sb;
+    TACProgram prog;
     int has_prog = 0;
     int exit_code = 0;
 
@@ -166,15 +164,10 @@ int main(int argc, char **argv)
 
     errors_reset();
     sb_init(&ast_sb);
-    sb_init(&vm_out);
     memset(&prog, 0, sizeof(prog));
 
-    /* Phase 1: Lexical analysis */
-    lex_tokenize(source, &tokens);
-
-    /* Phase 2: Parsing */
-    ast = parse_tokens(&tokens);
-    token_list_free(&tokens);
+    /* Phase 1-2: Flex lexical analysis and Bison parsing */
+    ast = parse_source(source);
 
     if (error_count(PHASE_SYNTAX) > 0) {
         exit_code = 1;
@@ -190,44 +183,33 @@ int main(int argc, char **argv)
         goto finish;
     }
 
-    /* Phase 4: Bytecode compilation */
-    bytecode_compile(ast, &prog);
+    /* Phase 4: Three Address Code generation */
+    tac_generate(ast, &prog);
     has_prog = 1;
-
-    /* Phase 5: VM Execution */
-    if (!vm_execute(&prog, &vm_out)) {
-        exit_code = 1;
-    }
 
 finish:
     if (g_json_mode) {
-        emit_json(exit_code == 0, ast_sb.data, has_prog ? &prog : NULL, vm_out.data);
+        emit_json(exit_code == 0, ast_sb.data, has_prog ? &prog : NULL, "");
     } else {
         if (emit_mode && ast_sb.len > 0) {
             printf("== AST ==\n%s", ast_sb.data);
         }
         if (emit_mode && has_prog) {
-            printf("== BYTECODE ==\n");
+            printf("== TAC ==\n");
             for (i = 0; i < prog.disasm.count; i++)
                 printf("%s\n", prog.disasm.items[i]);
         }
-        if (vm_out.len > 0) {
-            if (emit_mode) printf("== OUTPUT ==\n");
-            fputs(vm_out.data, stdout);
-        }
         if (exit_code != 0) {
-            printf("Compilation/Execution failed: %d error(s) "
-                   "[lexical: %d, syntax: %d, semantic: %d, runtime: %d]\n",
+            printf("Compilation failed: %d error(s) "
+                  "[lexical: %d, syntax: %d, semantic: %d]\n",
                    error_total(),
                    error_count(PHASE_LEXICAL),
                    error_count(PHASE_SYNTAX),
-                   error_count(PHASE_SEMANTIC),
-                   error_count(PHASE_RUNTIME));
+                   error_count(PHASE_SEMANTIC));
         }
     }
 
-    if (has_prog) bytecode_free(&prog);
-    sb_free(&vm_out);
+    if (has_prog) tac_free(&prog);
     sb_free(&ast_sb);
     sem_symbols_clear();
     ast_free(ast);

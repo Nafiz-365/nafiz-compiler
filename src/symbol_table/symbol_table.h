@@ -1,7 +1,7 @@
 /*
- * symbol_table.h - Nested-scope symbol table for Nafiz-365.
+ * symbol_table.h - Nested-scope symbol table for the mini language.
  *
- * Stores variables, functions, and struct definitions across nested scopes.
+ * Stores variables across nested scopes.
  * Closed scopes are retained (hidden) so out-of-scope variable references
  * produce precise scope-violation diagnostics.
  */
@@ -11,17 +11,13 @@
 #include "ast/ast.h"
 
 typedef enum {
-    SYM_VAR,
-    SYM_FN,
-    SYM_STRUCT
+    SYM_VAR
 } SymKind;
 
 typedef struct Symbol {
     char *name;
     SymKind kind;
-    Type *type;             /* var type, fn return type, or struct type */
-    FieldParam *params;     /* copied fn params or struct fields        */
-    int param_count;
+    Type *type;
     int scope;
     int line_declared;
     struct Symbol *next;
@@ -52,8 +48,7 @@ void  symtab_exit_scope(SymTab *t);
 int   symtab_current_scope(const SymTab *t);
 
 InsertResult symtab_insert(SymTab *t, const char *name, SymKind kind,
-                           Type *type, const FieldParam *params,
-                           int param_count, int line, Symbol **out_sym);
+                           Type *type, int line, Symbol **out_sym);
 
 Symbol *symtab_lookup(SymTab *t, const char *name);
 Symbol *symtab_lookup_current(SymTab *t, const char *name);

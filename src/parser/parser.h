@@ -1,12 +1,10 @@
 /*
- * parser.h - Recursive-Descent + Pratt expression parser for Nafiz-365.
+ * parser.h - Bison parser interface for the mini language.
  */
 #ifndef PARSER_H
 #define PARSER_H
 
 #include "ast/ast.h"
-#include "lexer/lexer.h"
-
-Node *parse_tokens(const TokenList *tokens);
+Node *parse_source(const char *source);
 
 #endif /* PARSER_H */

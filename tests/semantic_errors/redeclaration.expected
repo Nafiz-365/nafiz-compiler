@@ -1,0 +1,2 @@
+Semantic error at line 2: redeclaration of 'x' in the same scope
+Compilation failed: 1 error(s) [lexical: 0, syntax: 0, semantic: 1]

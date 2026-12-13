@@ -12,7 +12,6 @@ const CATEGORIES = [
   'lexical_errors',
   'syntax_errors',
   'semantic_errors',
-  'runtime_errors',
 ];
 
 function defaultBinary() {
@@ -63,7 +62,8 @@ function checkHumanOutput(binary, failures) {
       }
       const res = runCompiler(binary, [srcPath]);
       const got = normalize(res.stdout + res.stderr);
-      const want = normalize(fs.readFileSync(expPath, 'utf8'));
+      let want = normalize(fs.readFileSync(expPath, 'utf8'));
+      if (want.trim() === '') want = '';
       const wantRc = category === 'valid' ? 0 : 1;
 
       if (res.code === wantRc && got === want) {
@@ -122,16 +122,15 @@ function checkJsonOutput(binary, failures) {
         if (!wantOk) {
           if (!Array.isArray(data.errors) || data.errors.length === 0)
             problems.push('no errors reported');
-          if (category !== 'runtime_errors' && Array.isArray(data.tac) && data.tac.length > 0)
-            problems.push('bytecode emitted despite compile error');
+          if (Array.isArray(data.tac) && data.tac.length > 0)
+            problems.push('TAC emitted despite compile error');
           for (const err of data.errors || []) {
-            if (!['lexical', 'syntax', 'semantic', 'runtime'].includes(err.phase))
+            if (!['lexical', 'syntax', 'semantic'].includes(err.phase))
               problems.push(`unexpected phase: ${err.phase}`);
           }
         } else {
-          if (!data.tac || data.tac.length === 0) problems.push('no bytecode emitted');
+          if (!data.tac || data.tac.length === 0) problems.push('no TAC emitted');
           if (!data.ast) problems.push('no AST emitted');
-          if (!data.output) problems.push('no runtime output');
         }
       }
 

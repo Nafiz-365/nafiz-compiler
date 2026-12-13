@@ -55,18 +55,15 @@ typedef struct {
 static TypeEntry g_type_pool[MAX_TYPES];
 static int g_type_count = 0;
 
-static Type g_prim_int   = { TY_INT,   NULL, NULL };
-static Type g_prim_float = { TY_FLOAT, NULL, NULL };
-static Type g_prim_bool  = { TY_BOOL,  NULL, NULL };
-static Type g_prim_str   = { TY_STR,   NULL, NULL };
-static Type g_prim_void  = { TY_VOID,  NULL, NULL };
-static Type g_prim_err   = { TY_ERROR, NULL, NULL };
+static Type g_prim_int   = { TY_INT };
+static Type g_prim_float = { TY_FLOAT };
+static Type g_prim_bool  = { TY_BOOL };
+static Type g_prim_err   = { TY_ERROR };
 
 void types_reset(void)
 {
     int i;
     for (i = 0; i < g_type_count; i++) {
-        free(g_type_pool[i].type->struct_name);
         free(g_type_pool[i].type);
         free(g_type_pool[i].label);
     }
@@ -79,63 +76,10 @@ Type *type_prim(TypeKind kind)
     case TY_INT:   return &g_prim_int;
     case TY_FLOAT: return &g_prim_float;
     case TY_BOOL:  return &g_prim_bool;
-    case TY_STR:   return &g_prim_str;
-    case TY_VOID:  return &g_prim_void;
     default:       return &g_prim_err;
     }
 }
 
-static Type *alloc_pooled_type(TypeKind kind, Type *elem, const char *sname,
-                               const char *label)
-{
-    Type *t;
-    if (g_type_count >= MAX_TYPES) {
-        fprintf(stderr, "fatal: too many types\n");
-        exit(1);
-    }
-    t = (Type *)calloc(1, sizeof(Type));
-    if (!t) {
-        fprintf(stderr, "fatal: out of memory\n");
-        exit(1);
-    }
-    t->kind = kind;
-    t->elem = elem;
-    t->struct_name = sname ? xstrdup(sname) : NULL;
-
-    g_type_pool[g_type_count].type = t;
-    g_type_pool[g_type_count].label = xstrdup(label);
-    g_type_count++;
-    return t;
-}
-
-Type *type_array(Type *elem)
-{
-    char buf[256];
-    int i;
-    if (!elem || elem->kind == TY_ERROR)
-        return &g_prim_err;
-
-    for (i = 0; i < g_type_count; i++) {
-        if (g_type_pool[i].type->kind == TY_ARRAY &&
-            type_equals(g_type_pool[i].type->elem, elem))
-            return g_type_pool[i].type;
-    }
-    snprintf(buf, sizeof buf, "%s[]", type_to_string(elem));
-    return alloc_pooled_type(TY_ARRAY, elem, NULL, buf);
-}
-
-Type *type_struct(const char *name)
-{
-    int i;
-    if (!name)
-        return &g_prim_err;
-    for (i = 0; i < g_type_count; i++) {
-        if (g_type_pool[i].type->kind == TY_STRUCT &&
-            strcmp(g_type_pool[i].type->struct_name, name) == 0)
-            return g_type_pool[i].type;
-    }
-    return alloc_pooled_type(TY_STRUCT, NULL, name, name);
-}
 
 bool type_equals(const Type *a, const Type *b)
 {
@@ -143,10 +87,6 @@ bool type_equals(const Type *a, const Type *b)
         return false;
     if (a->kind != b->kind)
         return false;
-    if (a->kind == TY_ARRAY)
-        return type_equals(a->elem, b->elem);
-    if (a->kind == TY_STRUCT)
-        return strcmp(a->struct_name, b->struct_name) == 0;
     return true;
 }
 
@@ -157,23 +97,13 @@ bool type_is_numeric(const Type *t)
 
 const char *type_to_string(const Type *t)
 {
-    int i;
     if (!t)
         return "<null>";
     switch (t->kind) {
     case TY_INT:   return "int";
     case TY_FLOAT: return "float";
     case TY_BOOL:  return "bool";
-    case TY_STR:   return "str";
-    case TY_VOID:  return "void";
     case TY_ERROR: return "<error>";
-    case TY_ARRAY:
-    case TY_STRUCT:
-        for (i = 0; i < g_type_count; i++) {
-            if (g_type_pool[i].type == t)
-                return g_type_pool[i].label;
-        }
-        return t->kind == TY_STRUCT ? t->struct_name : "array[]";
     }
     return "<unknown>";
 }
@@ -181,7 +111,7 @@ const char *type_to_string(const Type *t)
 /* ------------------------------------------------------------------ */
 /* ErrorList                                                           */
 /* ------------------------------------------------------------------ */
-ErrorList g_errors = { .count = 0, .phase_counts = {0, 0, 0, 0} };
+ErrorList g_errors = { .count = 0, .phase_counts = {0, 0, 0} };
 
 static const char *phase_display_name(ErrorPhase p)
 {
@@ -189,7 +119,7 @@ static const char *phase_display_name(ErrorPhase p)
     case PHASE_LEXICAL:  return "Lexical";
     case PHASE_SYNTAX:   return "Syntax";
     case PHASE_SEMANTIC: return "Semantic";
-    default:             return "Runtime";
+    default:             return "Semantic";
     }
 }
 
@@ -199,7 +129,7 @@ const char *error_phase_json_name(ErrorPhase p)
     case PHASE_LEXICAL:  return "lexical";
     case PHASE_SYNTAX:   return "syntax";
     case PHASE_SEMANTIC: return "semantic";
-    default:             return "runtime";
+    default:             return "semantic";
     }
 }
 
@@ -212,7 +142,6 @@ void errors_reset(void)
     g_errors.phase_counts[PHASE_LEXICAL] = 0;
     g_errors.phase_counts[PHASE_SYNTAX] = 0;
     g_errors.phase_counts[PHASE_SEMANTIC] = 0;
-    g_errors.phase_counts[PHASE_RUNTIME] = 0;
 }
 
 void error_report(ErrorPhase phase, int line, const char *fmt, ...)
@@ -250,8 +179,7 @@ int error_total(void)
 {
     return g_errors.phase_counts[PHASE_LEXICAL] +
            g_errors.phase_counts[PHASE_SYNTAX] +
-           g_errors.phase_counts[PHASE_SEMANTIC] +
-           g_errors.phase_counts[PHASE_RUNTIME];
+           g_errors.phase_counts[PHASE_SEMANTIC];
 }
 
 int errors_length(void)

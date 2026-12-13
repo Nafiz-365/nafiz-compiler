@@ -1,0 +1,3 @@
+Semantic error at line 1: undeclared variable 'missing'
+Semantic error at line 1: 'print' received an invalid expression
+Compilation failed: 2 error(s) [lexical: 0, syntax: 0, semantic: 2]

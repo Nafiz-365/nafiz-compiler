@@ -1,5 +1,5 @@
 /*
- * symbol_table.c - Implementation of nested-scope symbol table for Nafiz-365.
+ * symbol_table.c - Implementation of the nested-scope symbol table.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,11 +22,7 @@ static Scope *scope_new(int id, Scope *prev, Scope *all_next)
 
 static void free_symbol(Symbol *sym)
 {
-    int i;
     free(sym->name);
-    for (i = 0; i < sym->param_count; i++)
-        free(sym->params[i].name);
-    free(sym->params);
     free(sym);
 }
 
@@ -74,11 +70,9 @@ int symtab_current_scope(const SymTab *t)
 }
 
 InsertResult symtab_insert(SymTab *t, const char *name, SymKind kind,
-                           Type *type, const FieldParam *params,
-                           int param_count, int line, Symbol **out_sym)
+                           Type *type, int line, Symbol **out_sym)
 {
     Symbol *sym;
-    int i;
 
     if (symtab_lookup_current(t, name) != NULL)
         return SYM_REDECL;
@@ -93,18 +87,6 @@ InsertResult symtab_insert(SymTab *t, const char *name, SymKind kind,
     sym->type = type;
     sym->scope = t->current->id;
     sym->line_declared = line;
-    sym->param_count = param_count;
-    if (param_count > 0 && params) {
-        sym->params = (FieldParam *)calloc((size_t)param_count, sizeof(FieldParam));
-        if (!sym->params) {
-            fprintf(stderr, "fatal: out of memory\n");
-            exit(1);
-        }
-        for (i = 0; i < param_count; i++) {
-            sym->params[i].name = xstrdup(params[i].name);
-            sym->params[i].type = params[i].type;
-        }
-    }
     sym->next = t->current->symbols;
     t->current->symbols = sym;
     if (out_sym)

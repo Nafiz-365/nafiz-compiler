@@ -34,24 +34,6 @@ void ast_push_item(Node *parent, Node *child)
     parent->items[parent->item_count++] = child;
 }
 
-void ast_push_param(Node *decl, const char *name, Type *type)
-{
-    if (!decl)
-        return;
-    if (decl->param_count == decl->param_cap) {
-        decl->param_cap = decl->param_cap ? decl->param_cap * 2 : 4;
-        decl->params = (FieldParam *)realloc(decl->params,
-                                             sizeof(FieldParam) * decl->param_cap);
-        if (!decl->params) {
-            fprintf(stderr, "fatal: out of memory\n");
-            exit(1);
-        }
-    }
-    decl->params[decl->param_count].name = xstrdup(name);
-    decl->params[decl->param_count].type = type;
-    decl->param_count++;
-}
-
 Node *ast_var_decl(const char *name, Type *decl_type, Node *init, int line)
 {
     Node *n = ast_new(NODE_VAR_DECL, line);
@@ -93,38 +75,6 @@ Node *ast_while(Node *cond, Node *body, int line)
     return n;
 }
 
-Node *ast_for(const char *var_name, Node *iter, Node *body, int line)
-{
-    Node *n = ast_new(NODE_FOR, line);
-    n->name = xstrdup(var_name);
-    n->iter = iter;
-    n->body = body;
-    return n;
-}
-
-Node *ast_return(Node *value, int line)
-{
-    Node *n = ast_new(NODE_RETURN, line);
-    n->value = value;
-    return n;
-}
-
-Node *ast_fn_decl(const char *name, Type *ret_type, Node *body, int line)
-{
-    Node *n = ast_new(NODE_FN_DECL, line);
-    n->name = xstrdup(name);
-    n->ret_type = ret_type;
-    n->body = body;
-    return n;
-}
-
-Node *ast_struct_decl(const char *name, int line)
-{
-    Node *n = ast_new(NODE_STRUCT_DECL, line);
-    n->name = xstrdup(name);
-    return n;
-}
-
 Node *ast_int_lit(long v, int line)
 {
     Node *n = ast_new(NODE_INT_LIT, line);
@@ -144,18 +94,6 @@ Node *ast_bool_lit(bool v, int line)
     Node *n = ast_new(NODE_BOOL_LIT, line);
     n->bool_val = v;
     return n;
-}
-
-Node *ast_str_lit(const char *s, int line)
-{
-    Node *n = ast_new(NODE_STR_LIT, line);
-    n->str_val = xstrdup(s ? s : "");
-    return n;
-}
-
-Node *ast_array_lit(int line)
-{
-    return ast_new(NODE_ARRAY_LIT, line);
 }
 
 Node *ast_var_ref(const char *name, int line)
@@ -189,29 +127,6 @@ Node *ast_call(const char *name, int line)
     return n;
 }
 
-Node *ast_index(Node *target, Node *index, int line)
-{
-    Node *n = ast_new(NODE_INDEX, line);
-    n->left = target;
-    n->right = index;
-    return n;
-}
-
-Node *ast_field(Node *target, const char *field_name, int line)
-{
-    Node *n = ast_new(NODE_FIELD, line);
-    n->left = target;
-    n->name = xstrdup(field_name);
-    return n;
-}
-
-Node *ast_range(Node *start, Node *end, int line)
-{
-    Node *n = ast_new(NODE_RANGE, line);
-    n->left = start;
-    n->right = end;
-    return n;
-}
 
 const char *op_to_string(OpKind op)
 {
@@ -227,9 +142,9 @@ const char *op_to_string(OpKind op)
     case OP_GE:  return ">=";
     case OP_EQ:  return "==";
     case OP_NE:  return "!=";
-    case OP_AND: return "and";
-    case OP_OR:  return "or";
-    case OP_NOT: return "not";
+    case OP_AND: return "&&";
+    case OP_OR:  return "||";
+    case OP_NOT: return "!";
     case OP_NEG: return "-";
     }
     return "?";
@@ -262,7 +177,7 @@ static void print_node(Node *n, int depth, StrBuf *sb)
             print_node(n->items[i], depth + 1, sb);
         break;
     case NODE_VAR_DECL:
-        sb_appendf(sb, "Let %s : %s (line %d)\n",
+        sb_appendf(sb, "VarDecl %s : %s (line %d)\n",
                    n->name,
                    n->decl_type ? type_to_string(n->decl_type) : "<inferred>",
                    n->line);
@@ -288,39 +203,6 @@ static void print_node(Node *n, int depth, StrBuf *sb)
         print_node(n->cond, depth + 1, sb);
         print_node(n->body, depth + 1, sb);
         break;
-    case NODE_FOR:
-        sb_appendf(sb, "For %s (line %d)\n", n->name, n->line);
-        print_node(n->iter, depth + 1, sb);
-        print_node(n->body, depth + 1, sb);
-        break;
-    case NODE_BREAK:
-        sb_appendf(sb, "Break (line %d)\n", n->line);
-        break;
-    case NODE_CONTINUE:
-        sb_appendf(sb, "Continue (line %d)\n", n->line);
-        break;
-    case NODE_RETURN:
-        sb_appendf(sb, "Return (line %d)\n", n->line);
-        print_node(n->value, depth + 1, sb);
-        break;
-    case NODE_FN_DECL:
-        sb_appendf(sb, "Fn %s(", n->name);
-        for (i = 0; i < n->param_count; i++) {
-            sb_appendf(sb, "%s%s: %s", i ? ", " : "",
-                       n->params[i].name, type_to_string(n->params[i].type));
-        }
-        sb_appendf(sb, ") -> %s (line %d)\n",
-                   type_to_string(n->ret_type), n->line);
-        print_node(n->body, depth + 1, sb);
-        break;
-    case NODE_STRUCT_DECL:
-        sb_appendf(sb, "Struct %s (line %d)\n", n->name, n->line);
-        for (i = 0; i < n->param_count; i++) {
-            indent_sb(sb, depth + 1);
-            sb_appendf(sb, "Field %s: %s\n",
-                       n->params[i].name, type_to_string(n->params[i].type));
-        }
-        break;
     case NODE_INT_LIT:
         sb_appendf(sb, "IntLit %ld\n", n->int_val);
         break;
@@ -329,14 +211,6 @@ static void print_node(Node *n, int depth, StrBuf *sb)
         break;
     case NODE_BOOL_LIT:
         sb_appendf(sb, "BoolLit %s\n", n->bool_val ? "true" : "false");
-        break;
-    case NODE_STR_LIT:
-        sb_appendf(sb, "StrLit \"%s\"\n", n->str_val);
-        break;
-    case NODE_ARRAY_LIT:
-        sb_appendf(sb, "ArrayLit [%d]\n", n->item_count);
-        for (i = 0; i < n->item_count; i++)
-            print_node(n->items[i], depth + 1, sb);
         break;
     case NODE_VAR_REF:
         sb_appendf(sb, "VarRef %s\n", n->name);
@@ -355,20 +229,6 @@ static void print_node(Node *n, int depth, StrBuf *sb)
         for (i = 0; i < n->item_count; i++)
             print_node(n->items[i], depth + 1, sb);
         break;
-    case NODE_INDEX:
-        sb_append(sb, "Index\n");
-        print_node(n->left, depth + 1, sb);
-        print_node(n->right, depth + 1, sb);
-        break;
-    case NODE_FIELD:
-        sb_appendf(sb, "Field .%s\n", n->name);
-        print_node(n->left, depth + 1, sb);
-        break;
-    case NODE_RANGE:
-        sb_append(sb, "Range ..\n");
-        print_node(n->left, depth + 1, sb);
-        print_node(n->right, depth + 1, sb);
-        break;
     }
 }
 
@@ -383,7 +243,6 @@ void ast_free(Node *n)
     if (!n)
         return;
     free(n->name);
-    free(n->str_val);
     ast_free(n->init);
     ast_free(n->target);
     ast_free(n->value);
@@ -391,14 +250,10 @@ void ast_free(Node *n)
     ast_free(n->then_b);
     ast_free(n->else_b);
     ast_free(n->body);
-    ast_free(n->iter);
     ast_free(n->left);
     ast_free(n->right);
     for (i = 0; i < n->item_count; i++)
         ast_free(n->items[i]);
     free(n->items);
-    for (i = 0; i < n->param_count; i++)
-        free(n->params[i].name);
-    free(n->params);
     free(n);
 }

@@ -1,6 +1,6 @@
 /*
  * common.h - Shared type system, ErrorList, string utilities, and JSON helpers
- *            for the Nafiz-365 compiler & bytecode VM.
+ * for the mini-language compiler.
  */
 #ifndef COMMON_H
 #define COMMON_H
@@ -14,45 +14,36 @@
 extern int g_json_mode;
 
 /* ------------------------------------------------------------------ */
-/* Nafiz-365 Static Type System                                           */
+/* Mini-language type system                                           */
 /* ------------------------------------------------------------------ */
 typedef enum {
     TY_INT,
     TY_FLOAT,
     TY_BOOL,
-    TY_STR,
-    TY_VOID,
-    TY_ARRAY,
-    TY_STRUCT,
     TY_ERROR
 } TypeKind;
 
 typedef struct Type {
     TypeKind kind;
-    struct Type *elem;   /* element type when kind == TY_ARRAY */
-    char *struct_name;   /* struct name when kind == TY_STRUCT */
 } Type;
 
 /* Type pool & constructors (freed at end of compilation via types_reset). */
 void  types_reset(void);
 Type *type_prim(TypeKind kind);
-Type *type_array(Type *elem);
-Type *type_struct(const char *name);
 
 bool        type_equals(const Type *a, const Type *b);
 bool        type_is_numeric(const Type *t);
 const char *type_to_string(const Type *t); /* returns pointer to static/pooled buf */
 
 /* ------------------------------------------------------------------ */
-/* Structured Compile & Runtime Errors                                 */
+/* Structured compile errors                                           */
 /* ------------------------------------------------------------------ */
 #define MAX_ERRORS 512
 
 typedef enum {
     PHASE_LEXICAL,
     PHASE_SYNTAX,
-    PHASE_SEMANTIC,
-    PHASE_RUNTIME
+    PHASE_SEMANTIC
 } ErrorPhase;
 
 typedef struct {
@@ -64,7 +55,7 @@ typedef struct {
 typedef struct {
     CompileError items[MAX_ERRORS];
     int count;
-    int phase_counts[4]; /* indexed by ErrorPhase */
+    int phase_counts[3]; /* indexed by ErrorPhase */
 } ErrorList;
 
 extern ErrorList g_errors;

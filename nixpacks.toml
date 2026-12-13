@@ -1,5 +1,5 @@
 [phases.setup]
-nixPkgs = ["gcc", "gnumake", "nodejs"]
+nixPkgs = ["gcc", "gnumake", "nodejs", "flex", "bison"]
 
 [phases.build]
 cmds = ["make && cd web && npm install && npm run build"]

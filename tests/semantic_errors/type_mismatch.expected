@@ -1,0 +1,2 @@
+Semantic error at line 2: invalid assignment: cannot assign float to bool
+Compilation failed: 1 error(s) [lexical: 0, syntax: 0, semantic: 1]

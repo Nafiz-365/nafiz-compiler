@@ -1,0 +1,2 @@
+bool flag;
+flag = 5 && true;

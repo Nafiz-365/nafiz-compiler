@@ -1,0 +1,2 @@
+Semantic error at line 4: invalid assignment: cannot assign bool to int
+Compilation failed: 1 error(s) [lexical: 0, syntax: 0, semantic: 1]

@@ -1,5 +1,5 @@
 /*
- * semantic.h - Semantic analysis & static type inference for Nafiz-365.
+ * semantic.h - Semantic analysis for the mini language.
  */
 #ifndef SEMANTIC_H
 #define SEMANTIC_H
