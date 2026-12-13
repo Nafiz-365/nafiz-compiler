@@ -3,20 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PLAYGROUND_PRESETS as PRESETS } from "@/lib/presets";
 
-function renderBytecodeTokens(line) {
-    if (/^(fn |main:)/.test(line)) {
-        return <span className="tac-label">{line}</span>;
-    }
-    const m = line.match(/^(\d{4}:)\s+([A-Z0-9_]+)(.*)$/);
-    if (m) {
-        return (
-            <>
-                <span className="tac-ln-inline">{m[1]} </span>
-                <span className="tac-kw">{m[2]}</span>
-                <span className="tac-temp">{m[3]}</span>
-            </>
-        );
-    }
+function renderTacTokens(line) {
+    if (/^L\d+:$/.test(line)) return <span className="tac-label">{line}</span>;
+    if (/^(ifFalse|goto|print)/.test(line)) return <span className="tac-kw">{line}</span>;
+    if (/^[a-zA-Z_]\w*\s*=/.test(line) || /^t\d+\s*=/.test(line))
+        return <span className="tac-temp">{line}</span>;
     return line;
 }
 
@@ -138,7 +129,7 @@ export default function PlaygroundPage() {
     const symbols = Array.isArray(result?.symbol_table)
         ? result.symbol_table
         : [];
-    const bytecode = Array.isArray(result?.tac) ? result.tac : [];
+    const tac = Array.isArray(result?.tac) ? result.tac : [];
     const astText = typeof result?.ast === "string" ? result.ast : "";
     const outputText = typeof result?.output === "string" ? result.output : "";
 
@@ -146,9 +137,9 @@ export default function PlaygroundPage() {
         <div className="ide-shell">
             <div className="ide-toolbar">
                 <div className="ide-title">
-                    <span>Nafiz-365 Playground</span>
+                    <span>Mini Compiler Playground</span>
                     <span className="muted">
-                        &middot; Compiler &amp; Bytecode VM
+                        &middot; Lexical, Syntax, Semantic &amp; TAC
                     </span>
                 </div>
 
@@ -207,15 +198,14 @@ export default function PlaygroundPage() {
                             onKeyDown={handleKeyDown}
                             spellCheck={false}
                             autoComplete="off"
-                            placeholder="# Write your Nafiz-365 (.nkt) program here..."
+                            placeholder="// Write your mini-language (.nkt) program here..."
                         />
                     </div>
 
                     <div className="editor-footer">
-                        <code>let</code> inference &middot; <code>fn</code>{" "}
-                        &middot; <code>struct</code> &middot; arrays{" "}
-                        <code>[]</code> &middot; <code>if/elif/else</code>{" "}
-                        &middot; <code>for/while</code> &middot;{" "}
+                        <code>int</code> &middot; <code>float</code> &middot;{" "}
+                        <code>bool</code> &middot; <code>if/else</code>{" "}
+                        &middot; <code>while</code> &middot;{" "}
                         <code>Ctrl+Enter</code> to run
                     </div>
                 </section>
@@ -234,11 +224,11 @@ export default function PlaygroundPage() {
                         <button
                             type="button"
                             role="tab"
-                            aria-selected={activeTab === "bytecode"}
-                            className={`tab-btn ${activeTab === "bytecode" ? "active" : ""}`}
-                            onClick={() => setActiveTab("bytecode")}
+                            aria-selected={activeTab === "tac"}
+                            className={`tab-btn ${activeTab === "tac" ? "active" : ""}`}
+                            onClick={() => setActiveTab("tac")}
                         >
-                            Bytecode
+                            TAC
                         </button>
                         <button
                             type="button"
@@ -286,26 +276,25 @@ export default function PlaygroundPage() {
                                         {result
                                             ? result.success
                                                 ? "(Program finished with no printed output.)"
-                                                : "No output (compilation or runtime error)."
+                                                : "No output (compilation error)."
                                             : "Program output appears here after execution."}
                                     </p>
                                 )}
                             </>
                         )}
 
-                        {activeTab === "bytecode" && (
+                        {activeTab === "tac" && (
                             <>
-                                {bytecode.length === 0 ? (
+                                {tac.length === 0 ? (
                                     <p className="placeholder">
-                                        No bytecode generated (compilation
-                                        failed).
+                                        No TAC generated (compilation failed).
                                     </p>
                                 ) : (
                                     <div className="tac-list">
-                                        {bytecode.map((line, idx) => (
+                                        {tac.map((line, idx) => (
                                             <div key={idx} className="tac-line">
                                                 <span>
-                                                    {renderBytecodeTokens(line)}
+                                                    {renderTacTokens(line)}
                                                 </span>
                                             </div>
                                         ))}
@@ -374,8 +363,7 @@ export default function PlaygroundPage() {
                                 ) : errors.length === 0 ? (
                                     <div className="err-ok">
                                         &#10003; No errors — compiled and
-                                        executed cleanly on the Nafiz-365
-                                        Bytecode VM.
+                                        compiled and executed cleanly.
                                     </div>
                                 ) : (
                                     <div className="err-list">

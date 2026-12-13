@@ -1,209 +1,75 @@
 import Link from "next/link";
 import Footer from "@/components/Footer";
 
-const HERO_SNIPPET = `# Nafiz-365 (.nkt) — structs, functions, arrays & inference
-struct Point:
-    x: int
-    y: int
+const HERO_SNIPPET = `int x;
+int y;
+bool flag;
 
-fn fib(n: int) -> int:
-    if n <= 1:
-        return n
-    return fib(n - 1) + fib(n - 2)
+x = 10;
+y = 0;
+flag = true;
 
-let origin = Point(3, 4)
-let seq: int[] = []
-for i in 0..7:
-    push(seq, fib(i))
+while (x > 0) {
+    y = y + x;
+    x = x - 1;
+}
 
-print("Origin:", origin)
-print("Fibonacci:", seq)
-`;
+if (flag == true) {
+    print y;
+} else {
+    print x;
+}`;
 
 export default function HomePage() {
     return (
         <main>
-            {/* Hero */}
             <section className="hero">
                 <div className="container hero-grid">
                     <div>
-                        <span className="hero-eyebrow">
-                            Pure C Compiler &amp; Stack Bytecode VM
-                        </span>
-                        <h1>
-                            Clean syntax, static types,{" "}
-                            <span style={{ color: "var(--cyan)" }}>
-                                Nafiz-365
-                            </span>
-                            .
-                        </h1>
+                        <span className="hero-eyebrow">Compiler Construction Lab Project</span>
+                        <h1>Mini <span style={{ color: "var(--cyan)" }}>Language Compiler</span></h1>
                         <p className="hero-sub">
-                            An indentation-based, statically-typed programming
-                            language (<code className="inline-code">.nkt</code>)
-                            with local type inference, structs, recursive
-                            functions, dynamic arrays, and a stack-based
-                            Bytecode VM written in C.
+                            A C implementation of lexical analysis, syntax analysis,
+                            AST construction, semantic checking, nested scopes,
+                            and Three Address Code generation.
                         </p>
                         <div className="hero-actions">
-                            <Link href="/playground" className="btn-primary">
-                                Open Playground
-                            </Link>
-                            <Link href="/docs" className="btn-secondary">
-                                Read Documentation
-                            </Link>
+                            <Link href="/playground" className="btn-primary">Open Playground</Link>
+                            <Link href="/docs" className="btn-secondary">Read Documentation</Link>
                         </div>
-                        <div className="cli-snippet">
-                            make &amp;&amp; ./compiler examples/sample.nkt
-                        </div>
+                        <div className="cli-snippet">make &amp;&amp; ./compiler examples/manual.nkt</div>
                     </div>
-
                     <div className="code-card">
-                        <div className="code-card-head">
-                            <span>sample.nkt</span>
-                            <span>Nafiz-365</span>
-                        </div>
+                        <div className="code-card-head"><span>manual.nkt</span><span>Mini Language</span></div>
                         <pre>{HERO_SNIPPET}</pre>
                     </div>
                 </div>
             </section>
-
-            {/* Features */}
             <section className="section">
                 <div className="container">
-                    <h2 className="section-title">Language Highlights</h2>
-                    <p className="section-desc">
-                        Designed for clarity from source syntax down to bytecode
-                        execution.
-                    </p>
-
+                    <h2 className="section-title">Required Features</h2>
                     <div className="feature-grid">
-                        <div className="feature-card">
-                            <h3>Indentation Syntax</h3>
-                            <p>
-                                Python-style 4-space blocks with{" "}
-                                <code className="inline-code">INDENT</code> /{" "}
-                                <code className="inline-code">DEDENT</code>{" "}
-                                tokens—no noisy braces or semicolons.
-                            </p>
-                        </div>
-                        <div className="feature-card">
-                            <h3>Static Types &amp; Inference</h3>
-                            <p>
-                                Supports{" "}
-                                <code className="inline-code">int</code>,{" "}
-                                <code className="inline-code">float</code>,{" "}
-                                <code className="inline-code">bool</code>,{" "}
-                                <code className="inline-code">str</code>,{" "}
-                                <code className="inline-code">T[]</code>, and{" "}
-                                <code className="inline-code">struct</code> with{" "}
-                                <code className="inline-code">let</code>{" "}
-                                inference.
-                            </p>
-                        </div>
-                        <div className="feature-card">
-                            <h3>Functions &amp; Recursion</h3>
-                            <p>
-                                Top-level hoisting, typed parameters and return
-                                values, call frames in the VM, and return-path
-                                checking.
-                            </p>
-                        </div>
-                        <div className="feature-card">
-                            <h3>Structs &amp; Arrays</h3>
-                            <p>
-                                Construct records with{" "}
-                                <code className="inline-code">Point(3, 4)</code>
-                                , mutate fields and array indices, and iterate
-                                with{" "}
-                                <code className="inline-code">
-                                    for ... in ...
-                                </code>
-                                .
-                            </p>
-                        </div>
-                        <div className="feature-card">
-                            <h3>Bytecode Compiler &amp; VM</h3>
-                            <p>
-                                Lowers validated ASTs to 34 stack opcodes with
-                                disassembly, bounds checking, and step-limit
-                                protection.
-                            </p>
-                        </div>
-                        <div className="feature-card">
-                            <h3>Zero External Runtimes</h3>
-                            <p>
-                                Written in standard C99 with a hand-crafted
-                                lexer and Pratt parser—builds directly with GCC
-                                and Make.
-                            </p>
-                        </div>
+                        <div className="feature-card"><h3>Lexical Analyzer</h3><p>Recognizes keywords, identifiers, literals, operators, braces, and semicolons.</p></div>
+                        <div className="feature-card"><h3>Syntax Analyzer</h3><p>Bison CFG parser with line-numbered syntax errors and recovery.</p></div>
+                        <div className="feature-card"><h3>AST</h3><p>Readable tree representation shared by semantic analysis and code generation.</p></div>
+                        <div className="feature-card"><h3>Symbol Table</h3><p>Nested scopes with redeclaration, undeclared-name, and scope checks.</p></div>
+                        <div className="feature-card"><h3>Semantic Analysis</h3><p>Checks types, assignments, conditions, and logical or numeric operators.</p></div>
+                        <div className="feature-card"><h3>Three Address Code</h3><p>Arithmetic, relational, print, control-flow labels, and conditional jumps.</p></div>
                     </div>
                 </div>
             </section>
-
-            {/* Pipeline */}
             <section className="section">
                 <div className="container">
-                    <h2 className="section-title">
-                        Compiler &amp; VM Pipeline
-                    </h2>
-                    <p className="section-desc">
-                        Every compilation phase is inspectable live in the{" "}
-                        <Link
-                            href="/playground"
-                            style={{ color: "var(--cyan)" }}
-                        >
-                            Playground
-                        </Link>{" "}
-                        or via <code className="inline-code">--emit</code> /{" "}
-                        <code className="inline-code">--json</code>.
-                    </p>
-
+                    <h2 className="section-title">Compiler Pipeline</h2>
                     <div className="pipeline-row">
-                        <div className="pipe-step">
-                            <div className="pipe-num">01 &middot; LEXER</div>
-                            <h4>Indentation Scan</h4>
-                            <p>
-                                Emits tokens, INDENT/DEDENT, strings, and line
-                                numbers.
-                            </p>
-                        </div>
-                        <div className="pipe-step">
-                            <div className="pipe-num">02 &middot; PARSER</div>
-                            <h4>Pratt &amp; RD AST</h4>
-                            <p>
-                                Builds AST with precedence climbing and error
-                                recovery.
-                            </p>
-                        </div>
-                        <div className="pipe-step">
-                            <div className="pipe-num">03 &middot; SEMANTIC</div>
-                            <h4>Types &amp; Scopes</h4>
-                            <p>
-                                Two-pass hoisting, type inference, and scope
-                                checks.
-                            </p>
-                        </div>
-                        <div className="pipe-step">
-                            <div className="pipe-num">04 &middot; CODEGEN</div>
-                            <h4>Bytecode Emitter</h4>
-                            <p>
-                                Compiles AST into stack instructions and
-                                constants.
-                            </p>
-                        </div>
-                        <div className="pipe-step">
-                            <div className="pipe-num">05 &middot; VM</div>
-                            <h4>Stack Execution</h4>
-                            <p>
-                                Runs bytecode safely with call frames and heap
-                                objects.
-                            </p>
-                        </div>
+                        <div className="pipe-step"><div className="pipe-num">01</div><h4>Lexer</h4><p>Source to tokens</p></div>
+                        <div className="pipe-step"><div className="pipe-num">02</div><h4>Parser</h4><p>Tokens to AST</p></div>
+                        <div className="pipe-step"><div className="pipe-num">03</div><h4>Semantic</h4><p>Types and scopes</p></div>
+                        <div className="pipe-step"><div className="pipe-num">04</div><h4>Codegen</h4><p>AST to TAC</p></div>
+                        <div className="pipe-step"><div className="pipe-num">05</div><h4>Playground</h4><p>Live inspection</p></div>
                     </div>
                 </div>
             </section>
-
             <Footer />
         </main>
     );

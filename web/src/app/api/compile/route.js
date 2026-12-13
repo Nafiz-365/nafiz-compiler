@@ -4,7 +4,7 @@ import fs from "fs/promises";
 import os from "os";
 import path from "path";
 import crypto from "crypto";
-import { compileAndRunNafiz365 } from "@/lib/nafizEngine";
+import { compileMiniLanguage } from "@/lib/miniCompilerEngine";
 
 export const runtime = "nodejs";
 
@@ -111,14 +111,14 @@ export async function POST(request) {
 
     const compilerBin = await getNativeBinary();
     if (!compilerBin) {
-        return NextResponse.json(compileAndRunNafiz365(body.code), {
+        return NextResponse.json(compileMiniLanguage(body.code), {
             status: 200,
         });
     }
 
     const tmpFile = path.join(
         os.tmpdir(),
-        `nkt-${Date.now()}-${crypto.randomBytes(6).toString("hex")}.nkt`,
+        `mini-${Date.now()}-${crypto.randomBytes(6).toString("hex")}.nkt`,
     );
 
     try {

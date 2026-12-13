@@ -10,7 +10,7 @@ export default function Navbar() {
         <header className="site-nav">
             <div className="nav-inner">
                 <Link href="/" className="nav-brand">
-                    <span className="brand-name">Nafiz-365</span>
+                    <span className="brand-name">Mini Compiler</span>
                     <span className="brand-ext">.nkt</span>
                 </Link>
 

@@ -2,9 +2,9 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 
 export const metadata = {
-    title: "Nafiz-365 — Statically-Typed Programming Language & Bytecode VM",
+    title: "Mini Compiler — Compiler Construction Lab",
     description:
-        "Nafiz-365 (.nkt) is an indentation-based, statically-typed programming language with type inference, structs, functions, arrays, and a C Bytecode VM.",
+        "Mini programming language compiler with Flex, Bison, AST, semantic analysis, symbol table, and TAC.",
 };
 
 export default function RootLayout({ children }) {

@@ -928,10 +928,6 @@ code {
     color: #d8b4fe;
 }
 
-.phase-runtime {
-    background: rgba(249, 115, 22, 0.22);
-    color: #fdba74;
-}
 
 .phase-server {
     background: rgba(148, 163, 184, 0.2);
